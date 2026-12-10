@@ -1,3 +1,5 @@
+ifndef::stem[:stem: latexmath]
+
 [[ch07-moving-camera-into-class]]
 == 카메라 코드를 별도 클래스로 분리하기
 

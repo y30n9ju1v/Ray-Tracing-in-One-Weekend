@@ -1,3 +1,5 @@
+ifndef::stem[:stem: latexmath]
+
 [[ch03-the-vec3-class]]
 == vec3 클래스
 

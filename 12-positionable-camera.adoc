@@ -1,3 +1,5 @@
+ifndef::stem[:stem: latexmath]
+
 [[ch12-positionable-camera]]
 == 이동 가능한 카메라
 

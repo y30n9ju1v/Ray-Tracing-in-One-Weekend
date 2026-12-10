@@ -1,3 +1,5 @@
+ifndef::stem[:stem: latexmath]
+
 [[ch02-output-an-image]]
 == 이미지 출력하기
 

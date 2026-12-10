@@ -1,3 +1,5 @@
+ifndef::stem[:stem: latexmath]
+
 [[ch13-defocus-blur]]
 == 초점 흐림(피사계 심도)
 

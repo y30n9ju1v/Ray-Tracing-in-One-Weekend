@@ -1,3 +1,5 @@
+ifndef::stem[:stem: latexmath]
+
 [[ch06-surface-normals-and-objects]]
 == 표면 법선과 다중 객체
 

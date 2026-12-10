@@ -1,3 +1,5 @@
+ifndef::stem[:stem: latexmath]
+
 [[ch04-rays-camera-background]]
 == 광선, 간단한 카메라, 그리고 배경
 

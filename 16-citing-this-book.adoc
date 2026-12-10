@@ -1,3 +1,5 @@
+ifndef::stem[:stem: latexmath]
+
 [[ch16-citing-this-book]]
 == 이 책 인용하기
 

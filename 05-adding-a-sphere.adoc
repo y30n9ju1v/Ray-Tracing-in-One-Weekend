@@ -1,3 +1,5 @@
+ifndef::stem[:stem: latexmath]
+
 [[ch05-adding-a-sphere]]
 == 구체 추가하기
 

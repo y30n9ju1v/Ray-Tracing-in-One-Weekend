@@ -1,3 +1,5 @@
+ifndef::stem[:stem: latexmath]
+
 [[ch11-dielectrics]]
 == 유전체
 

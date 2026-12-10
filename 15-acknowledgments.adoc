@@ -1,3 +1,5 @@
+ifndef::stem[:stem: latexmath]
+
 [[ch15-acknowledgments]]
 == 감사의 글
 

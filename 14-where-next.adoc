@@ -1,3 +1,5 @@
+ifndef::stem[:stem: latexmath]
+
 [[ch14-where-next]]
 == 다음 단계는?
 

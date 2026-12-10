@@ -1,3 +1,5 @@
+ifndef::stem[:stem: latexmath]
+
 [[ch08-antialiasing]]
 == 안티앨리어싱
 

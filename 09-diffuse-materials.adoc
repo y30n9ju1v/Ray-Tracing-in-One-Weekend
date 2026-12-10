@@ -1,3 +1,5 @@
+ifndef::stem[:stem: latexmath]
+
 [[ch09-diffuse-materials]]
 == 난반사 재질
 
