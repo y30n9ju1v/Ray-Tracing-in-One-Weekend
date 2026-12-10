@@ -5,6 +5,5 @@ __pycache__/
 *.egg-info/
 
 # Rendered outputs & OS files
-index.html
 *.png
 .DS_Store
