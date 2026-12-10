@@ -35,7 +35,10 @@ class Vec3:
         return self.x * self.x + self.y * self.y + self.z * self.z
 
     @staticmethod
-    def random(min_val: float | None = None, max_val: float | None = None) -> Vec3:  # 추가
+    def random(
+        min_val: float | None = None,
+        max_val: float | None = None,
+    ) -> Vec3:  # 추가
         if min_val is None or max_val is None:
             return Vec3(random_double(), random_double(), random_double())
         return Vec3(
@@ -160,15 +163,17 @@ class Camera:
         samples_per_pixel: int = 10,
         max_depth: int = 10,  # 추가: 광선의 최대 반사 횟수
     ) -> None:
-        self.aspect_ratio = aspect_ratio
-        self.image_width = image_width
-        self.samples_per_pixel = samples_per_pixel
-        self.max_depth = max_depth  # 추가
+        self.aspect_ratio: float = aspect_ratio
+        self.image_width: int = image_width
+        self.samples_per_pixel: int = samples_per_pixel
+        self.max_depth: int = max_depth  # 추가
         ...
 
     def render(self, world: Hittable, viewer: ViserViewer | None = None) -> np.ndarray:
         self._initialize()
-        framebuffer = np.zeros((self._image_height, self.image_width, 3), dtype=np.uint8)
+        framebuffer = np.zeros(
+            (self._image_height, self.image_width, 3), dtype=np.uint8
+        )
 
         for j in range(self._image_height):
             for i in range(self.image_width):

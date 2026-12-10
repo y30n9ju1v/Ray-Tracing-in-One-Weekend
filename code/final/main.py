@@ -57,9 +57,9 @@ def main() -> None:
 
     # 최종 렌더링용 카메라 설정
     cam.aspect_ratio = 16.0 / 9.0
-    cam.image_width = 1200       # 빠른 미리보기용: 400
+    cam.image_width = 1200  # 빠른 미리보기용: 400
     cam.samples_per_pixel = 500  # 빠른 미리보기용: 10~20
-    cam.max_depth = 50           # 빠른 미리보기용: 20
+    cam.max_depth = 50  # 빠른 미리보기용: 20
 
     cam.vfov = 20.0
     cam.lookfrom = Point3(13.0, 2.0, 3.0)
@@ -74,7 +74,8 @@ def main() -> None:
     viewer = ViserViewer(cam.image_width, image_height, title="Final Scene")
     # 반지름 1000의 거대한 바닥 구체를 제외하고 3D 뷰포트에 배치
     viewer.sync_spheres(
-        obj for obj in world.objects
+        obj
+        for obj in world.objects
         if isinstance(obj, Sphere) and obj.radius < 100.0
     )
 

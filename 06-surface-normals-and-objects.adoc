@@ -23,8 +23,9 @@ image::https://raytracing.github.io/images/fig-1.06-sphere-normal.jpg[구체 표
 [source,python]
 ----
 import math
-from vec3 import Color, Point3, Vec3, dot, unit_vector
+
 from ray import Ray
+from vec3 import Color, Point3, Vec3, dot, unit_vector
 
 
 def hit_sphere(center: Point3, radius: float, r: Ray) -> float:  # 수정: float 반환
@@ -68,8 +69,9 @@ image::https://raytracing.github.io/images/img-1.04-normals-sphere.png[법선 �
 [source,python]
 ----
 import math
-from vec3 import Point3, dot
+
 from ray import Ray
+from vec3 import Point3, dot
 
 
 def hit_sphere(center: Point3, radius: float, r: Ray) -> float:
@@ -132,8 +134,9 @@ h = \frac{b}{-2} = \mathbf{d} \cdot (\mathbf{C} - \mathbf{Q})
 [source,python]
 ----
 import math
-from vec3 import Point3, dot
+
 from ray import Ray
+from vec3 import Point3, dot
 
 
 def hit_sphere(center: Point3, radius: float, r: Ray) -> float:
@@ -496,6 +499,7 @@ from vec3 import Color
 # hittable.py — 표준 라이브러리와 ray, vec3만 직접 임포트
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
+
 from ray import Ray
 from vec3 import Point3, Vec3, dot
 
@@ -505,6 +509,7 @@ from ray import Ray
 
 # sphere.py — math와 hittable, ray, vec3만 직접 임포트
 import math
+
 from hittable import HitRecord, Hittable
 from ray import Ray
 from vec3 import Point3, Vec3, dot

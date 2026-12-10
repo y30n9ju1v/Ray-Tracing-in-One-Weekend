@@ -22,9 +22,7 @@ class HittableList(Hittable):
         closest_so_far = ray_t.max
 
         for obj in self.objects:
-            if (
-                rec := obj.hit(r, Interval(ray_t.min, closest_so_far))
-            ) is not None:
+            if (rec := obj.hit(r, Interval(ray_t.min, closest_so_far))) is not None:
                 closest_so_far = rec.t
                 closest_rec = rec
 

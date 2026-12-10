@@ -11,8 +11,8 @@ class Ray:
         origin: Point3 | None = None,
         direction: Vec3 | None = None,
     ) -> None:
-        self.origin = origin if origin is not None else Point3()
-        self.direction = direction if direction is not None else Vec3()
+        self.origin: Point3 = origin if origin is not None else Point3()
+        self.direction: Vec3 = direction if direction is not None else Vec3()
 
     def at(self, t: float) -> Point3:
         return self.origin + t * self.direction

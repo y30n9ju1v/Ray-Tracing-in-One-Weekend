@@ -9,9 +9,9 @@ class Vec3:
     __slots__ = ("x", "y", "z")
 
     def __init__(self, x: float = 0.0, y: float = 0.0, z: float = 0.0) -> None:
-        self.x = float(x)
-        self.y = float(y)
-        self.z = float(z)
+        self.x: float = float(x)
+        self.y: float = float(y)
+        self.z: float = float(z)
 
     def __neg__(self) -> Vec3:
         return Vec3(-self.x, -self.y, -self.z)
@@ -106,7 +106,6 @@ Color = Vec3
 
 
 # 벡터 유틸리티 함수
-
 def dot(u: Vec3, v: Vec3) -> float:
     return u.x * v.x + u.y * v.y + u.z * v.z
 

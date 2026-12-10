@@ -27,5 +27,4 @@ class HitRecord:
 
 class Hittable(ABC):
     @abstractmethod
-    def hit(self, r: Ray, ray_t: Interval) -> HitRecord | None:
-        ...
+    def hit(self, r: Ray, ray_t: Interval) -> HitRecord | None: ...

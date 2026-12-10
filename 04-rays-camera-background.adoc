@@ -112,9 +112,9 @@ import math
 import sys
 
 import numpy as np
-from PIL import Image
 import viser
 import viser.transforms as tf
+from PIL import Image
 
 from color import color_to_rgb_u8
 from ray import Ray  # 추가

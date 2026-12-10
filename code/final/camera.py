@@ -51,9 +51,7 @@ class Camera:
     ) -> np.ndarray:
         self._initialize()
         if viewer is not None:
-            viewer.sync_camera(
-                self.lookfrom, self._u, self._v, self._w, self.vfov
-            )
+            viewer.sync_camera(self.lookfrom, self._u, self._v, self._w, self.vfov)
 
         framebuffer = (
             viewer.framebuffer
@@ -81,9 +79,7 @@ class Camera:
                     framebuffer[j, i] = rgb
 
             # 8스캔라인마다(그리고 마지막 줄에서) viser 화면과 진행률 갱신
-            if viewer is not None and (
-                (j + 1) % 8 == 0 or j == self._image_height - 1
-            ):
+            if viewer is not None and ((j + 1) % 8 == 0 or j == self._image_height - 1):
                 viewer.update((j + 1) / self._image_height * 100.0)
 
         print("\r완료.                      ", file=sys.stderr)
@@ -116,7 +112,10 @@ class Camera:
 
         # 좌측 상단 픽셀 위치 계산
         viewport_upper_left = (
-            self._center - (self.focus_dist * self._w) - viewport_u / 2.0 - viewport_v / 2.0
+            self._center
+            - (self.focus_dist * self._w)
+            - viewport_u / 2.0
+            - viewport_v / 2.0
         )
         self._pixel00_loc = viewport_upper_left + 0.5 * (
             self._pixel_delta_u + self._pixel_delta_v
@@ -154,7 +153,11 @@ class Camera:
     def _defocus_disk_sample(self) -> Point3:
         # 카메라 초점 흐림 원판 내부의 무작위 점 반환
         p = random_in_unit_disk()
-        return self._center + (p.x * self._defocus_disk_u) + (p.y * self._defocus_disk_v)
+        return (
+            self._center
+            + (p.x * self._defocus_disk_u)
+            + (p.y * self._defocus_disk_v)
+        )
 
     def _ray_color(self, r: Ray, depth: int, world: Hittable) -> Color:
         # 광선 반사 횟수 한도를 초과하면 더 이상 빛을 수집하지 않습니다.

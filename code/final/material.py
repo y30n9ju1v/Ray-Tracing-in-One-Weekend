@@ -21,7 +21,7 @@ class Material(ABC):
 
 class Lambertian(Material):
     def __init__(self, albedo: Color) -> None:
-        self.albedo = albedo
+        self.albedo: Color = albedo
 
     def scatter(self, r_in: Ray, rec: HitRecord) -> tuple[Color, Ray] | None:
         scatter_direction = rec.normal + random_unit_vector()
@@ -37,8 +37,8 @@ class Lambertian(Material):
 
 class Metal(Material):
     def __init__(self, albedo: Color, fuzz: float = 0.0) -> None:
-        self.albedo = albedo
-        self.fuzz = fuzz if fuzz < 1.0 else 1.0
+        self.albedo: Color = albedo
+        self.fuzz: float = fuzz if fuzz < 1.0 else 1.0
 
     def scatter(self, r_in: Ray, rec: HitRecord) -> tuple[Color, Ray] | None:
         reflected = reflect(r_in.direction, rec.normal)
@@ -54,7 +54,7 @@ class Dielectric(Material):
     def __init__(self, refraction_index: float) -> None:
         # 진공 또는 공기 중에서의 굴절률,
         # 또는 주변 매질의 굴절률에 대한 이 재질의 굴절률 비율
-        self.refraction_index = refraction_index
+        self.refraction_index: float = refraction_index
 
     def scatter(self, r_in: Ray, rec: HitRecord) -> tuple[Color, Ray] | None:
         attenuation = Color(1.0, 1.0, 1.0)

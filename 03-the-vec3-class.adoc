@@ -158,9 +158,10 @@ def color_to_rgb_u8(pixel_color: Color) -> tuple[int, int, int]:
 [source,python]
 ----
 import sys
+
 import numpy as np
-from PIL import Image
 import viser
+from PIL import Image
 
 from color import color_to_rgb_u8  # 추가
 from vec3 import Color  # 추가

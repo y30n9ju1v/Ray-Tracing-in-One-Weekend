@@ -257,7 +257,10 @@ class Camera:
             return Color(0.0, 0.0, 0.0)
 
         if (rec := world.hit(r, Interval(0.001, INFINITY))) is not None:
-            if rec.mat is not None and (result := rec.mat.scatter(r, rec)) is not None:  # 수정
+            if (
+                rec.mat is not None
+                and (result := rec.mat.scatter(r, rec)) is not None
+            ):  # 수정
                 attenuation, scattered = result  # 추가
                 return attenuation * self._ray_color(scattered, depth - 1, world)  # 추가
             return Color(0.0, 0.0, 0.0)  # 추가
@@ -405,7 +408,9 @@ def main() -> None:
     cam.max_depth = 50
 
     image_height = max(1, int(cam.image_width / cam.aspect_ratio))
-    viewer = ViserViewer(cam.image_width, image_height, title="Chapter 10: Fuzzed Metal")
+    viewer = ViserViewer(
+        cam.image_width, image_height, title="Chapter 10: Fuzzed Metal"
+    )
     viewer.sync_spheres([obj for obj in world.objects if isinstance(obj, Sphere)])
 
     cam.render(world, viewer=viewer)

@@ -8,7 +8,7 @@ from rtweekend import INFINITY
 
 @dataclass
 class Interval:
-    min: float = INFINITY   # 기본 구간은 비어 있음
+    min: float = INFINITY  # 기본 구간은 비어 있음
     max: float = -INFINITY
 
     EMPTY: ClassVar[Interval]

@@ -181,7 +181,10 @@ class Camera:
 
         # 수정: 좌측 상단 픽셀 위치 계산
         viewport_upper_left = (
-            self._center - (self.focus_dist * self._w) - viewport_u / 2.0 - viewport_v / 2.0
+            self._center
+            - (self.focus_dist * self._w)
+            - viewport_u / 2.0
+            - viewport_v / 2.0
         )
         self._pixel00_loc = viewport_upper_left + 0.5 * (
             self._pixel_delta_u + self._pixel_delta_v
@@ -219,7 +222,11 @@ class Camera:
     def _defocus_disk_sample(self) -> Point3:
         # 추가: 카메라 초점 흐림 원판 내부의 무작위 점 반환
         p = random_in_unit_disk()
-        return self._center + (p.x * self._defocus_disk_u) + (p.y * self._defocus_disk_v)
+        return (
+            self._center
+            + (p.x * self._defocus_disk_u)
+            + (p.y * self._defocus_disk_v)
+        )
 
     def _ray_color(self, r: Ray, depth: int, world: Hittable) -> Color:
         # 광선 반사 횟수 한도를 초과하면 더 이상 빛을 수집하지 않습니다.
@@ -317,7 +324,7 @@ with viewer.server.gui.add_folder("Defocus Blur"):
 
 
 @render_btn.on_click
-def _(_) -> None:
+def _(_: object) -> None:
     cam.defocus_angle = float(angle_slider.value)
     cam.focus_dist = float(focus_slider.value)
     cam.render(world, viewer=viewer)

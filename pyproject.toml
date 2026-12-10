@@ -8,3 +8,11 @@ dependencies = [
     "numpy>=1.26",
     "pillow>=10.0",
 ]
+
+[tool.ruff]
+line-length = 88
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "ANN"]
+

@@ -23,8 +23,8 @@ PPM 형식은 헤더에 `P3`, 가로·세로 해상도, 최대 색상값(`255`)�
 [source,python]
 ----
 import numpy as np
-from PIL import Image
 import viser
+from PIL import Image
 
 
 def main() -> None:
@@ -135,9 +135,10 @@ NumPy 이미지 배열의 형상(shape)은 `(높이, 너비, 채널)` 즉 `(imag
 [source,python]
 ----
 import sys
+
 import numpy as np
-from PIL import Image
 import viser
+from PIL import Image
 
 
 def main() -> None:

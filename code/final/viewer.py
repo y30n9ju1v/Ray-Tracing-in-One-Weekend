@@ -1,13 +1,13 @@
 from __future__ import annotations
 
 import math
+from collections.abc import Iterable
 from pathlib import Path
-from typing import Iterable
 
 import numpy as np
-from PIL import Image
 import viser
 import viser.transforms as tf
+from PIL import Image
 
 from sphere import Sphere
 from vec3 import Point3, Vec3
@@ -23,19 +23,25 @@ class ViserViewer:
         port: int = 8080,
         title: str = "Rendered Image",
     ) -> None:
-        self.image_width = image_width
-        self.image_height = image_height
-        self.framebuffer = np.zeros((image_height, image_width, 3), dtype=np.uint8)
+        self.image_width: int = image_width
+        self.image_height: int = image_height
+        self.framebuffer: np.ndarray = np.zeros(
+            (image_height, image_width, 3),
+            dtype=np.uint8,
+        )
 
-        self.server = viser.ViserServer(host="0.0.0.0", port=port)
+        self.server: viser.ViserServer = viser.ViserServer(host="0.0.0.0", port=port)
         self.server.scene.set_up_direction("+y")
 
-        self.gui_image = self.server.gui.add_image(
+        self.gui_image: viser.GuiImageHandle = self.server.gui.add_image(
             image=self.framebuffer,
             label=title,
             format="png",
         )
-        self.progress = self.server.gui.add_progress_bar(value=0.0, animated=True)
+        self.progress: viser.GuiProgressBarHandle = self.server.gui.add_progress_bar(
+            value=0.0,
+            animated=True,
+        )
         self.frustum: viser.CameraFrustumHandle | None = None
 
     def set_pixel(self, i: int, j: int, rgb: tuple[int, int, int]) -> None:

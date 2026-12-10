@@ -5,7 +5,7 @@ import math
 from interval import Interval
 from vec3 import Color
 
-_INTENSITY = Interval(0.000, 0.999)
+_INTENSITY: Interval = Interval(0.000, 0.999)
 
 
 def linear_to_gamma(linear_component: float) -> float:

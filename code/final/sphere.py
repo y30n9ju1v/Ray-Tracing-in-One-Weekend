@@ -19,9 +19,9 @@ class Sphere(Hittable):
         radius: float,
         mat: Material | None = None,
     ) -> None:
-        self.center = center
-        self.radius = max(0.0, radius)
-        self.mat = mat
+        self.center: Point3 = center
+        self.radius: float = max(0.0, radius)
+        self.mat: Material | None = mat
 
     def hit(self, r: Ray, ray_t: Interval) -> HitRecord | None:
         oc = self.center - r.origin
