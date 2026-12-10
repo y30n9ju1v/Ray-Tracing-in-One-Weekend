@@ -197,7 +197,7 @@ class Lambertian(Material):
 
 매끄럽게 연마된 금속에서는 광선이 무작위로 산란되지 않습니다. 핵심 질문은 이것입니다. 광선이 금속 거울에서 어떻게 반사될까요? 여기서 벡터 수학이 큰 힘을 발휘합니다.
 
-.그림 15: 광선의 거울 반사 기하학
+.광선의 거울 반사 기하학
 image::https://raytracing.github.io/images/fig-1.15-reflection.jpg[광선의 거울 반사 기하학,align=center]
 
 그림에서 빨간색으로 표시된 반사 광선의 방향은 stem:[\mathbf{v} + 2\mathbf{b}]입니다. 우리 설계에서 법선 stem:[\mathbf{n}]은 단위 벡터(길이 1)이지만, 입사 벡터 stem:[\mathbf{v}]는 단위 벡터가 아닐 수도 있습니다. 벡터 stem:[\mathbf{b}]를 구하려면 stem:[\mathbf{v}]를 stem:[\mathbf{n}] 위로 정사영(projection)한 길이만큼 법선 벡터를 스케일링하면 되며, 이 정사영 길이는 내적 stem:[\mathbf{v} \cdot \mathbf{n}]으로 주어집니다. (만약 stem:[\mathbf{n}]이 단위 벡터가 아니었다면 이 내적을 stem:[\mathbf{n}]의 길이로 한 번 더 나누어야 합니다.) 마지막으로 stem:[\mathbf{v}]는 표면 **안쪽**을 향하고 있고 우리는 stem:[\mathbf{b}]가 표면 **바깥쪽**을 향하기를 원하므로, 이 정사영 길이에 음수 부호를 붙여야 합니다.
@@ -347,7 +347,7 @@ if __name__ == "__main__":
 
 렌더링 결과는 다음과 같습니다.
 
-.이미지 13: 매끄러운 금속 구체 렌더링 결과
+.매끄러운 금속 구체 렌더링 결과
 image::https://raytracing.github.io/images/img-1.13-metal-shiny.png[매끄러운 금속 구체 렌더링 결과,align=center]
 
 [[sec-ch10-fuzzy-reflection]]
@@ -355,7 +355,7 @@ image::https://raytracing.github.io/images/img-1.13-metal-shiny.png[매끄러운
 
 반사 방향의 끝점 주변에 작은 구를 하나 두고, 그 구 표면 위의 무작위 점을 새 끝점으로 선택함으로써 반사 방향에 약간의 무작위성(거칠기)을 부여할 수도 있습니다. 원래 반사 벡터의 끝점을 중심으로 하고 거칠기 계수(fuzz factor)만큼 스케일링한 구 표면에서 임의의 점을 뽑아 사용합니다.
 
-.그림 16: 거칠기(퍼즈)가 적용된 반사 광선 생성
+.거칠기(퍼즈)가 적용된 반사 광선 생성
 image::https://raytracing.github.io/images/fig-1.16-reflect-fuzzy.jpg[거칠기가 적용된 반사 광선 생성,align=center]
 
 이 퍼즈 구(fuzz sphere)가 클수록 반사가 더 흐릿하고 거칠어집니다. 따라서 구의 반지름에 해당하는 거칠기 매개변수 `fuzz`를 추가합시다(`fuzz = 0`이면 섭동이 전혀 없는 완벽한 거울입니다). 여기서 주의할 점은 퍼즈 구가 크거나 광선이 표면을 스치듯(grazing ray) 입사할 때, 섭동된 반사 광선이 표면 아래쪽으로 향할 수 있다는 것입니다. 이런 광선은 표면에 흡수되도록 처리하면 됩니다.
@@ -418,5 +418,5 @@ def main() -> None:
     viewer.sleep_forever()
 ----
 
-.이미지 14: 거칠기(퍼즈)가 적용된 금속 구체 렌더링 결과
+.거칠기(퍼즈)가 적용된 금속 구체 렌더링 결과
 image::https://raytracing.github.io/images/img-1.14-metal-fuzz.png[거칠기가 적용된 금속 구체 렌더링 결과,align=center]

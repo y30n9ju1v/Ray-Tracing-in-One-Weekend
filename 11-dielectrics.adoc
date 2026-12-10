@@ -18,7 +18,7 @@ _굴절된(refracted)_ 광선은 유리나 물처럼 주변 매질에서 재질 
 
 디버깅하기 가장 까다로운 부분은 굴절 광선입니다. 굴절을 처음 구현할 때는 우선 모든 빛이 무조건 굴절하도록 만들어 보는 것이 좋습니다. 이 프로젝트의 장면에 유리 구슬 두 개를 넣었더니 다음과 같은 결과가 나왔습니다. 아직 무엇이 맞고 틀린지는 설명하지 않았지만 곧 살펴보겠습니다.
 
-.이미지 15: 처음 시도한 유리 구체
+.처음 시도한 유리 구체
 image::https://raytracing.github.io/images/img-1.15-glass-first.png[처음 시도한 유리 구체,align=center]
 
 이게 맞을까요? 실제 유리 구슬도 묘하게 보이긴 하지만, 이 결과는 틀렸습니다. 세상이 위아래로 뒤집혀 보여야 하고 저런 이상한 검은 부분도 없어야 합니다. 이미지 한가운데를 곧바로 통과하는 광선을 출력해 보니 명백히 잘못되어 있었습니다. 이런 식으로 확인하면 대개 원인을 찾을 수 있습니다.
@@ -35,7 +35,7 @@ image::https://raytracing.github.io/images/img-1.15-glass-first.png[처음 시�
 
 여기서 stem:[\theta]와 stem:[\theta']은 법선으로부터의 각도이고, stem:[\eta]와 stem:[\eta']("에타"와 "에타 프라임"으로 읽습니다)은 굴절률입니다. 기하학적 구조는 다음과 같습니다.
 
-.그림 17: 광선 굴절
+.광선 굴절
 image::https://raytracing.github.io/images/fig-1.17-refraction.jpg[광선 굴절,align=center]
 
 굴절 광선의 방향을 구하려면 stem:[\sin\theta']에 대해 풀어야 합니다.
@@ -147,7 +147,7 @@ material_right = Metal(Color(0.8, 0.6, 0.2), 1.0)
 
 실행하면 다음과 같은 결과를 얻습니다.
 
-.이미지 16: 항상 굴절하는 유리 구체
+.항상 굴절하는 유리 구체
 image::https://raytracing.github.io/images/img-1.16-glass-always-refract.png[항상 굴절하는 유리 구체,align=center]
 
 [[sec-ch11-total-internal-reflection]]
@@ -276,7 +276,7 @@ material_right = Metal(Color(0.8, 0.6, 0.2), 1.0)
 
 이렇게 변경하면 다음과 같은 렌더링 결과를 얻습니다.
 
-.이미지 17: 때로는 굴절하고 때로는 반사하는 공기 방울
+.때로는 굴절하고 때로는 반사하는 공기 방울
 image::https://raytracing.github.io/images/img-1.17-air-bubble-total-reflection.png[공기 방울의 전반사,align=center]
 
 거의 정면으로 들어오는 광선은 굴절하고, 비스듬히 스치는 광선은 반사되는 모습을 볼 수 있습니다.
@@ -383,7 +383,7 @@ if __name__ == "__main__":
 
 실행 결과는 다음과 같습니다.
 
-.이미지 18: 속이 빈 유리 구체
+.속이 빈 유리 구체
 image::https://raytracing.github.io/images/img-1.18-glass-hollow.png[속이 빈 유리 구체,align=center]
 
 [TIP]
