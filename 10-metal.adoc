@@ -1,0 +1,417 @@
+[[ch10-metal]]
+== 금속
+
+[[sec-ch10-abstract-material]]
+=== 재질을 위한 추상 클래스
+
+서로 다른 객체에 각기 다른 재질을 적용하려면 한 가지 설계 결정을 내려야 합니다. 수많은 매개변수를 가진 범용 재질 클래스를 하나 만들어 각 재질이 자신과 무관한 매개변수를 무시하도록 구현할 수도 있습니다. 이 방식도 나쁘지 않습니다. 혹은 각 재질 고유의 동작을 캡슐화하는 추상 재질(abstract material) 클래스를 정의할 수도 있습니다. 원저자는 후자를 선호하며, 우리도 이 설계를 따릅니다. 우리 프로그램에서 재질은 다음 두 가지 역할을 수행해야 합니다.
+
+. 산란 광선(scattered ray)을 생성하거나, 입사 광선을 흡수했음을 알립니다.
+. 산란이 일어났다면 광선이 얼마나 감쇠(attenuation)되어야 하는지 알려 줍니다.
+
+이를 바탕으로 추상 클래스 `Material`을 다음과 같이 정의할 수 있습니다.
+
+.material.py: 추상 클래스 `Material` 정의
+[source,python]
+----
+from __future__ import annotations
+
+from abc import ABC, abstractmethod
+from typing import TYPE_CHECKING
+
+from ray import Ray
+from vec3 import Color
+
+if TYPE_CHECKING:
+    from hittable import HitRecord
+
+
+class Material(ABC):
+    @abstractmethod
+    def scatter(self, r_in: Ray, rec: HitRecord) -> tuple[Color, Ray] | None:
+        """입사 광선을 산란시켜 (감쇠 색상, 산란 광선) 튜플을 반환하거나, 흡수 시 None을 반환합니다."""
+        return None
+----
+
+[TIP]
+.Python + Viser 팁: 출력 매개변수 대신 튜플과 `None` 반환하기
+====
+원서(C++)의 `scatter()`는 `bool`을 반환하고 `attenuation`과 `scattered`를 참조 출력 매개변수로 채웁니다. Python에서는 이를 `tuple[Color, Ray] | None` 반환형으로 표현하는 것이 훨씬 자연스럽고 안전합니다. 산란이 일어나면 `(attenuation, scattered)`를 반환하고, 광선이 흡수되면 `None`을 반환함으로써 호출 측에서 `if (result := rec.mat.scatter(r, rec)) is not None:`처럼 간결하게 분기할 수 있습니다.
+====
+
+[[sec-ch10-hit-record-material]]
+=== 광선-객체 교차 정보를 담는 자료구조
+
+`HitRecord`는 여러 인자를 일일이 넘기는 번거로움을 줄이고, 충돌 지점에 필요한 정보를 한곳에 모아 전달하기 위한 자료구조입니다. 여러 개의 개별 인자로 넘길 수도 있으므로 이는 취향의 문제입니다. 여기서 `Hittable`과 `Material`은 서로의 타입을 참조해야 하므로 순환 참조(circular reference)가 발생합니다. C++에서는 `class material;` 전방 선언으로 이를 해결하며, Python에서는 파일 상단의 `from __future__ import annotations`와 `if TYPE_CHECKING:` 블록을 사용해 런타임 순환 임포트 없이 정적 타입 힌트를 깔끔하게 유지할 수 있습니다.
+
+.hittable.py: 재질 참조(`mat`)가 추가된 `HitRecord` 클래스
+[source,python]
+----
+from __future__ import annotations
+
+from abc import ABC, abstractmethod
+from dataclasses import dataclass, field
+from typing import TYPE_CHECKING
+
+from interval import Interval
+from ray import Ray
+from vec3 import Point3, Vec3, dot
+
+if TYPE_CHECKING:
+    from material import Material  # 추가: 순환 참조 방지를 위한 타입 전용 임포트
+
+
+@dataclass
+class HitRecord:
+    p: Point3 = field(default_factory=lambda: Point3(0.0, 0.0, 0.0))
+    normal: Vec3 = field(default_factory=lambda: Vec3(0.0, 0.0, 0.0))
+    mat: Material | None = None  # 추가
+    t: float = 0.0
+    front_face: bool = True
+
+    def set_face_normal(self, r: Ray, outward_normal: Vec3) -> None:
+        self.front_face = dot(r.direction, outward_normal) < 0.0
+        self.normal = outward_normal if self.front_face else -outward_normal
+
+
+class Hittable(ABC):
+    @abstractmethod
+    def hit(self, r: Ray, ray_t: Interval) -> HitRecord | None:
+        ...
+----
+
+`HitRecord`는 여러 인자를 하나의 객체로 묶어 전달하는 수단입니다. 광선이 어떤 표면(예: 특정 구체)에 부딪히면, `HitRecord`의 `mat` 속성에 프로그램 시작 시 `main()`에서 그 구체에 할당해 둔 재질 객체가 설정됩니다. 그러면 `_ray_color()` 함수가 이 `HitRecord`를 받아 `rec.mat.scatter()` 메서드를 호출하여 어떤 광선이 산란되는지(또는 흡수되는지) 알아낼 수 있습니다.
+
+이를 위해 `Sphere.hit()`가 충돌을 기록할 때 자신에게 할당된 재질 `self.mat`을 `HitRecord`에 담아 반환하도록 수정합니다.
+
+.sphere.py: 재질 정보를 함께 기록하는 `Sphere` 클래스
+[source,python]
+----
+from __future__ import annotations
+
+import math
+from typing import TYPE_CHECKING
+
+from hittable import HitRecord, Hittable
+from interval import Interval
+from ray import Ray
+from vec3 import Point3, dot
+
+if TYPE_CHECKING:
+    from material import Material  # 추가
+
+
+class Sphere(Hittable):
+    def __init__(self, center: Point3, radius: float) -> None:
+        self.center = center
+        self.radius = max(0.0, radius)
+        self.mat: Material | None = None  # 추가: TODO 재질 초기화 예정
+
+    def hit(self, r: Ray, ray_t: Interval) -> HitRecord | None:
+        ...
+        rec = HitRecord()
+        rec.t = root
+        rec.p = r.at(rec.t)
+        outward_normal = (rec.p - self.center) / self.radius
+        rec.set_face_normal(r, outward_normal)
+        rec.mat = self.mat  # 추가
+
+        return rec
+----
+
+[[sec-ch10-scatter-and-reflectance]]
+=== 빛의 산란과 반사율 모델링
+
+이제부터 이 책 전반에 걸쳐 **알베도(albedo)**라는 용어를 사용합니다(라틴어로 "희기(whiteness)"를 뜻합니다). 알베도는 학문 분야에 따라 엄밀한 기술적 정의가 조금씩 다르지만, 공통적으로는 일종의 **부분 반사율(fractional reflectance)**을 의미합니다. 알베도는 재질의 색상에 따라 달라지며, 나중에 유리 같은 유전체 재질을 구현할 때 보게 되겠지만 입사 시야 방향(들어오는 광선의 방향)에 따라서도 달라질 수 있습니다.
+
+람베르트(난반사) 반사는 항상 광선을 산란시키고 반사율 stem:[R]에 따라 빛을 감쇠시키는 방식으로 구현할 수도 있고, 확률 stem:[1 - R]로 감쇠 없이 산란시키고 산란되지 않은 광선은 재질에 흡수시키는 방식으로 구현할 수도 있습니다. 두 전략을 혼합할 수도 있습니다. 우리는 **항상 산란**시키는 방식을 선택하므로, `Lambertian` 재질 클래스는 매우 간결하게 구현됩니다.
+
+.material.py: 새로 추가한 `Lambertian` 재질 클래스
+[source,python]
+----
+from vec3 import Color, random_unit_vector  # 수정
+
+
+class Material(ABC):
+    ...
+
+
+class Lambertian(Material):  # 추가
+    def __init__(self, albedo: Color) -> None:
+        self.albedo = albedo
+
+    def scatter(self, r_in: Ray, rec: HitRecord) -> tuple[Color, Ray] | None:
+        scatter_direction = rec.normal + random_unit_vector()
+        scattered = Ray(rec.p, scatter_direction)
+        attenuation = self.albedo
+        return (attenuation, scattered)
+----
+
+[NOTE]
+====
+세 번째 선택지도 있습니다. 고정된 확률 stem:[p]로 광선을 산란시키고, 감쇠 값을 stem:[\mathit{albedo} / p]로 설정하는 방식입니다. 어떤 방식을 택할지는 여러분의 선택입니다.
+====
+
+위 코드를 자세히 살펴보면 작은 함정이 하나 숨어 있습니다. 생성된 무작위 단위 벡터가 표면 법선 벡터와 정확히 정반대 방향이라면, 두 벡터의 합이 영벡터(zero vector)가 되어 산란 방향 벡터의 길이가 0이 됩니다. 이는 이후 계산에서 무한대(`inf`)나 `NaN`을 유발하는 심각한 문제로 이어질 수 있으므로, 광선을 생성하기 전에 이 상황을 미리 가로채 처리해야 합니다.
+
+이를 위해 `Vec3` 클래스에 벡터의 모든 성분이 0에 매우 가까운지 검사하는 새 메서드 `near_zero()`를 추가합시다. 여기서는 절대값을 반환하는 Python 내장 함수 `abs()`(원서 C++에서는 `std::fabs`)를 사용합니다.
+
+.vec3.py: `Vec3.near_zero()` 메서드 추가
+[source,python]
+----
+class Vec3:
+    ...
+
+    def length_squared(self) -> float:
+        return self.x * self.x + self.y * self.y + self.z * self.z
+
+    def near_zero(self) -> bool:  # 추가
+        """벡터의 모든 성분이 0에 매우 가까우면 True를 반환합니다."""
+        s = 1e-8
+        return (abs(self.x) < s) and (abs(self.y) < s) and (abs(self.z) < s)
+----
+
+이제 `Lambertian.scatter()`에서 퇴화(degenerate) 산란 방향을 감지하면 법선 벡터로 대체하도록 보강합니다.
+
+.material.py: 영벡터 산란 방향을 방어하는 `Lambertian` 클래스
+[source,python]
+----
+class Lambertian(Material):
+    def __init__(self, albedo: Color) -> None:
+        self.albedo = albedo
+
+    def scatter(self, r_in: Ray, rec: HitRecord) -> tuple[Color, Ray] | None:
+        scatter_direction = rec.normal + random_unit_vector()
+
+        # 퇴화(영벡터에 가까운) 산란 방향 방지
+        if scatter_direction.near_zero():  # 추가
+            scatter_direction = rec.normal  # 추가
+
+        scattered = Ray(rec.p, scatter_direction)
+        attenuation = self.albedo
+        return (attenuation, scattered)
+----
+
+[[sec-ch10-mirrored-reflection]]
+=== 거울 같은 빛 반사
+
+매끄럽게 연마된 금속에서는 광선이 무작위로 산란되지 않습니다. 핵심 질문은 이것입니다. 광선이 금속 거울에서 어떻게 반사될까요? 여기서 벡터 수학이 큰 힘을 발휘합니다.
+
+.그림 15: 광선의 거울 반사 기하학
+image::https://raytracing.github.io/images/fig-1.15-reflection.jpg[광선의 거울 반사 기하학,align=center]
+
+그림에서 빨간색으로 표시된 반사 광선의 방향은 stem:[\mathbf{v} + 2\mathbf{b}]입니다. 우리 설계에서 법선 stem:[\mathbf{n}]은 단위 벡터(길이 1)이지만, 입사 벡터 stem:[\mathbf{v}]는 단위 벡터가 아닐 수도 있습니다. 벡터 stem:[\mathbf{b}]를 구하려면 stem:[\mathbf{v}]를 stem:[\mathbf{n}] 위로 정사영(projection)한 길이만큼 법선 벡터를 스케일링하면 되며, 이 정사영 길이는 내적 stem:[\mathbf{v} \cdot \mathbf{n}]으로 주어집니다. (만약 stem:[\mathbf{n}]이 단위 벡터가 아니었다면 이 내적을 stem:[\mathbf{n}]의 길이로 한 번 더 나누어야 합니다.) 마지막으로 stem:[\mathbf{v}]는 표면 **안쪽**을 향하고 있고 우리는 stem:[\mathbf{b}]가 표면 **바깥쪽**을 향하기를 원하므로, 이 정사영 길이에 음수 부호를 붙여야 합니다.
+
+이를 모두 종합하면 반사 벡터 계산 함수는 다음과 같습니다.
+
+.vec3.py: 벡터 반사 함수 `reflect()` 추가
+[source,python]
+----
+def random_on_hemisphere(normal: Vec3) -> Vec3:
+    ...
+
+
+def reflect(v: Vec3, n: Vec3) -> Vec3:  # 추가
+    return v - 2.0 * dot(v, n) * n
+----
+
+[NOTE]
+====
+수학적으로 임의의 비단위 벡터 stem:[\mathbf{n}] 위로 stem:[\mathbf{v}]를 정사영한 벡터는 stem:[\operatorname{proj}_{\mathbf{n}}(\mathbf{v}) = \frac{\mathbf{v} \cdot \mathbf{n}}{\mathbf{n} \cdot \mathbf{n}}\mathbf{n}]입니다. 즉, 단위 벡터 stem:[\hat{\mathbf{n}} = \mathbf{n} / |\mathbf{n}|]에 정사영 길이를 곱하는 대신 stem:[\mathbf{n}]에 직접 곱할 때는 stem:[|\mathbf{n}|^2 = \mathbf{n} \cdot \mathbf{n}]으로 나누어야 합니다. 우리 코드에서는 표면 법선 `n`이 항상 단위 벡터(stem:[|\mathbf{n}| = 1])이므로 위의 `reflect()` 구현이 정확하게 성립합니다.
+====
+
+금속 재질 클래스 `Metal`은 이 공식을 사용해 광선을 반사하기만 하면 됩니다.
+
+.material.py: `reflect()`를 사용하는 `Metal` 재질 클래스
+[source,python]
+----
+from vec3 import Color, random_unit_vector, reflect  # 수정
+
+
+class Lambertian(Material):
+    ...
+
+
+class Metal(Material):  # 추가
+    def __init__(self, albedo: Color) -> None:
+        self.albedo = albedo
+
+    def scatter(self, r_in: Ray, rec: HitRecord) -> tuple[Color, Ray] | None:
+        reflected = reflect(r_in.direction, rec.normal)
+        scattered = Ray(rec.p, reflected)
+        attenuation = self.albedo
+        return (attenuation, scattered)
+----
+
+이제 이러한 변경 사항을 모두 반영하도록 `Camera._ray_color()` 메서드를 수정합시다.
+
+.camera.py: 재질의 `scatter()`를 호출하도록 수정한 `_ray_color()` 메서드
+[source,python]
+----
+class Camera:
+    ...
+
+    def _ray_color(self, r: Ray, depth: int, world: Hittable) -> Color:
+        # 광선 반사 횟수 한도를 초과하면 더 이상 빛을 수집하지 않습니다.
+        if depth <= 0:
+            return Color(0.0, 0.0, 0.0)
+
+        if (rec := world.hit(r, Interval(0.001, INFINITY))) is not None:
+            if rec.mat is not None and (result := rec.mat.scatter(r, rec)) is not None:  # 수정
+                attenuation, scattered = result  # 추가
+                return attenuation * self._ray_color(scattered, depth - 1, world)  # 추가
+            return Color(0.0, 0.0, 0.0)  # 추가
+
+        unit_direction = unit_vector(r.direction)
+        a = 0.5 * (unit_direction.y + 1.0)
+        return (1.0 - a) * Color(1.0, 1.0, 1.0) + a * Color(0.5, 0.7, 1.0)
+----
+
+그리고 `Sphere` 생성자가 재질 객체 `mat`을 받아 초기화하도록 업데이트합니다.
+
+.sphere.py: 재질을 인자로 받는 `Sphere.__init__()` 생성자
+[source,python]
+----
+class Sphere(Hittable):
+    def __init__(
+        self,
+        center: Point3,
+        radius: float,
+        mat: Material | None = None,  # 수정
+    ) -> None:
+        self.center = center
+        self.radius = max(0.0, radius)
+        self.mat = mat  # 수정
+
+    ...
+----
+
+[[sec-ch10-scene-with-metal]]
+=== 금속 구체가 있는 장면
+
+이제 장면에 금속 구체를 몇 개 추가해 봅시다.
+
+.main.py: 난반사 구체와 금속 구체가 함께 있는 장면
+[source,python]
+----
+from __future__ import annotations
+
+from camera import Camera
+from hittable_list import HittableList
+from material import Lambertian, Metal  # 추가
+from sphere import Sphere
+from vec3 import Color, Point3
+from viewer import ViserViewer
+
+
+def main() -> None:
+    world = HittableList()
+
+    material_ground = Lambertian(Color(0.8, 0.8, 0.0))  # 추가
+    material_center = Lambertian(Color(0.1, 0.2, 0.5))  # 추가
+    material_left = Metal(Color(0.8, 0.8, 0.8))  # 추가
+    material_right = Metal(Color(0.8, 0.6, 0.2))  # 추가
+
+    world.add(Sphere(Point3(0.0, -100.5, -1.0), 100.0, material_ground))  # 추가
+    world.add(Sphere(Point3(0.0, 0.0, -1.2), 0.5, material_center))  # 추가
+    world.add(Sphere(Point3(-1.0, 0.0, -1.0), 0.5, material_left))  # 추가
+    world.add(Sphere(Point3(1.0, 0.0, -1.0), 0.5, material_right))  # 추가
+
+    cam = Camera()
+    cam.aspect_ratio = 16.0 / 9.0
+    cam.image_width = 400
+    cam.samples_per_pixel = 20  # 고화질 출력 시 100
+    cam.max_depth = 50
+
+    image_height = max(1, int(cam.image_width / cam.aspect_ratio))
+    viewer = ViserViewer(cam.image_width, image_height, title="Chapter 10: Shiny Metal")
+    viewer.sync_spheres([obj for obj in world.objects if isinstance(obj, Sphere)])
+
+    cam.render(world, viewer=viewer)
+    viewer.save_png("ch10_metal_shiny.png")
+    viewer.sleep_forever()
+
+
+if __name__ == "__main__":
+    main()
+----
+
+[TIP]
+.Python + Viser 팁: 3D 뷰포트에 재질 알베도 색상 자동 반영
+====
+`ViserViewer.sync_spheres()`는 각 `Sphere`의 `mat.albedo` 속성을 읽어 3D 구체(`add_icosphere`)의 색상으로 자동 매핑합니다. 따라서 `main.py`를 실행하면 2D 패널에서는 매끄러운 금속 반사가 점진적으로 렌더링되는 동시에, 3D 뷰포트에서는 바닥(노란빛 올리브), 중앙(파란색), 좌측(은색), 우측(금색) 구체의 공간 배치를 자유롭게 회전하며 살펴볼 수 있습니다.
+====
+
+렌더링 결과는 다음과 같습니다.
+
+.이미지 13: 매끄러운 금속 구체 렌더링 결과
+image::https://raytracing.github.io/images/img-1.13-metal-shiny.png[매끄러운 금속 구체 렌더링 결과,align=center]
+
+[[sec-ch10-fuzzy-reflection]]
+=== 거친 반사(퍼즈)
+
+반사 방향의 끝점 주변에 작은 구를 하나 두고, 그 구 표면 위의 무작위 점을 새 끝점으로 선택함으로써 반사 방향에 약간의 무작위성(거칠기)을 부여할 수도 있습니다. 원래 반사 벡터의 끝점을 중심으로 하고 거칠기 계수(fuzz factor)만큼 스케일링한 구 표면에서 임의의 점을 뽑아 사용합니다.
+
+.그림 16: 거칠기(퍼즈)가 적용된 반사 광선 생성
+image::https://raytracing.github.io/images/fig-1.16-reflect-fuzzy.jpg[거칠기가 적용된 반사 광선 생성,align=center]
+
+이 퍼즈 구(fuzz sphere)가 클수록 반사가 더 흐릿하고 거칠어집니다. 따라서 구의 반지름에 해당하는 거칠기 매개변수 `fuzz`를 추가합시다(`fuzz = 0`이면 섭동이 전혀 없는 완벽한 거울입니다). 여기서 주의할 점은 퍼즈 구가 크거나 광선이 표면을 스치듯(grazing ray) 입사할 때, 섭동된 반사 광선이 표면 아래쪽으로 향할 수 있다는 것입니다. 이런 광선은 표면에 흡수되도록 처리하면 됩니다.
+
+또한 퍼즈 구의 크기가 일관된 의미를 가지려면, 길이가 제각각일 수 있는 반사 벡터와 일정한 비율로 비교되어야 합니다. 이를 위해 퍼즈 벡터를 더하기 전에 먼저 반사 벡터를 단위 벡터로 정규화해야 합니다.
+
+.material.py: 거칠기(`fuzz`) 매개변수가 추가된 `Metal` 클래스
+[source,python]
+----
+from vec3 import Color, dot, random_unit_vector, reflect, unit_vector  # 수정
+
+
+class Metal(Material):
+    def __init__(self, albedo: Color, fuzz: float = 0.0) -> None:  # 수정
+        self.albedo = albedo
+        self.fuzz = fuzz if fuzz < 1.0 else 1.0  # 추가
+
+    def scatter(self, r_in: Ray, rec: HitRecord) -> tuple[Color, Ray] | None:
+        reflected = reflect(r_in.direction, rec.normal)
+        reflected = unit_vector(reflected) + (self.fuzz * random_unit_vector())  # 추가
+        scattered = Ray(rec.p, reflected)
+        attenuation = self.albedo
+        if dot(scattered.direction, rec.normal) > 0.0:  # 수정: 표면 아래로 향하면 흡수
+            return (attenuation, scattered)
+        return None
+----
+
+이제 왼쪽 금속 구체에는 거칠기 `0.3`, 오른쪽 금속 구체에는 거칠기 `1.0`을 지정해 결과를 확인해 봅시다.
+
+.main.py: 거칠기(`fuzz`)가 적용된 금속 구체 장면
+[source,python]
+----
+def main() -> None:
+    world = HittableList()
+
+    material_ground = Lambertian(Color(0.8, 0.8, 0.0))
+    material_center = Lambertian(Color(0.1, 0.2, 0.5))
+    material_left = Metal(Color(0.8, 0.8, 0.8), 0.3)  # 수정
+    material_right = Metal(Color(0.8, 0.6, 0.2), 1.0)  # 수정
+
+    world.add(Sphere(Point3(0.0, -100.5, -1.0), 100.0, material_ground))
+    world.add(Sphere(Point3(0.0, 0.0, -1.2), 0.5, material_center))
+    world.add(Sphere(Point3(-1.0, 0.0, -1.0), 0.5, material_left))
+    world.add(Sphere(Point3(1.0, 0.0, -1.0), 0.5, material_right))
+
+    cam = Camera()
+    cam.aspect_ratio = 16.0 / 9.0
+    cam.image_width = 400
+    cam.samples_per_pixel = 20  # 고화질 출력 시 100
+    cam.max_depth = 50
+
+    image_height = max(1, int(cam.image_width / cam.aspect_ratio))
+    viewer = ViserViewer(cam.image_width, image_height, title="Chapter 10: Fuzzed Metal")
+    viewer.sync_spheres([obj for obj in world.objects if isinstance(obj, Sphere)])
+
+    cam.render(world, viewer=viewer)
+    viewer.save_png("ch10_metal_fuzz.png")
+    viewer.sleep_forever()
+----
+
+.이미지 14: 거칠기(퍼즈)가 적용된 금속 구체 렌더링 결과
+image::https://raytracing.github.io/images/img-1.14-metal-fuzz.png[거칠기가 적용된 금속 구체 렌더링 결과,align=center]

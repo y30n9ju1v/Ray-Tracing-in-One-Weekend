@@ -1,0 +1,89 @@
+[[ch16-citing-this-book]]
+== 이 책 인용하기
+
+일관된 형식으로 인용하면 이 저작물의 출처와 위치, 버전을 훨씬 쉽게 식별할 수 있습니다. 이 책을 인용할 때는 가능하면 아래 형식 중 하나를 사용해 주시기 바랍니다.
+
+[[sec-ch16-basic-data]]
+=== 기본 서지 정보
+
+* *제목 (시리즈)*: “Ray Tracing in One Weekend Series”
+* *제목 (도서)*: “Ray Tracing in One Weekend”
+* *저자*: Peter Shirley, Trevor David Black, Steve Hollasch
+* *버전/판본*: v4.0.2
+* *발행일*: 2025-04-25
+* *URL (시리즈)*: https://raytracing.github.io/
+* *URL (도서)*: https://raytracing.github.io/books/RayTracingInOneWeekend.html
+
+[[sec-ch16-snippets]]
+=== 인용 스니펫
+
+[[sec-ch16-markdown]]
+==== Markdown
+
+[source,markdown]
+----
+[_Ray Tracing in One Weekend_](https://raytracing.github.io/books/RayTracingInOneWeekend.html)
+----
+
+[[sec-ch16-html]]
+==== HTML
+
+[source,html]
+----
+<a href='https://raytracing.github.io/books/RayTracingInOneWeekend.html'>
+    <cite>Ray Tracing in One Weekend</cite>
+</a>
+----
+
+[[sec-ch16-latex-bibtex]]
+==== LaTeX 및 BibTeX
+
+[source,bibtex]
+----
+~\cite{Shirley2025RTW1}
+
+@misc{Shirley2025RTW1,
+   title = {Ray Tracing in One Weekend},
+   author = {Peter Shirley, Trevor David Black, Steve Hollasch},
+   year = {2025},
+   month = {April},
+   note = {\small \texttt{https://raytracing.github.io/books/RayTracingInOneWeekend.html}},
+   url = {https://raytracing.github.io/books/RayTracingInOneWeekend.html}
+}
+----
+
+[[sec-ch16-biblatex]]
+==== BibLaTeX
+
+[source,bibtex]
+----
+\usepackage{biblatex}
+
+~\cite{Shirley2025RTW1}
+
+@online{Shirley2025RTW1,
+   title = {Ray Tracing in One Weekend},
+   author = {Peter Shirley, Trevor David Black, Steve Hollasch},
+   year = {2025},
+   month = {April},
+   url = {https://raytracing.github.io/books/RayTracingInOneWeekend.html}
+}
+----
+
+[[sec-ch16-ieee]]
+==== IEEE
+
+[source,text]
+----
+“Ray Tracing in One Weekend.” raytracing.github.io/books/RayTracingInOneWeekend.html
+(accessed MMM. DD, YYYY)
+----
+
+[[sec-ch16-mla]]
+==== MLA
+
+[source,text]
+----
+Ray Tracing in One Weekend. raytracing.github.io/books/RayTracingInOneWeekend.html
+Accessed DD MMM. YYYY.
+----

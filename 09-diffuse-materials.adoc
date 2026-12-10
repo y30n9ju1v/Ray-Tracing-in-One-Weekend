@@ -1,0 +1,400 @@
+[[ch09-diffuse-materials]]
+== 난반사 재질
+
+이제 장면에 객체를 배치하고 픽셀당 여러 광선을 쏠 수 있게 되었으니, 사실적인 재질을 만들어 봅시다. 먼저 **난반사(diffuse)** 재질(또는 **무광(matte)** 재질)부터 시작합니다. 여기서 한 가지 설계 결정을 내려야 합니다. 기하 도형(geometry)과 재질(material)을 서로 조합할 수 있게 분리할지(예: 하나의 재질을 여러 구체에 할당하거나 그 반대로 적용), 아니면 기하 도형과 재질을 강하게 결합할지(절차적 객체처럼 도형과 재질이 긴밀히 연결된 경우 유용) 선택해야 합니다. 우리는 대부분의 렌더러에서 채택하는 방식인 **분리** 설계를 따르겠지만, 다른 대안도 존재한다는 점을 알아 두면 좋습니다.
+
+[[sec-ch09-simple-diffuse]]
+=== 간단한 난반사 재질
+
+스스로 빛을 내지 않는 난반사 객체는 주변 환경의 색을 받아들이면서 자신의 고유한 색으로 그 빛을 변조합니다. 난반사 표면에서 반사된 빛은 방향이 무작위로 바뀝니다. 따라서 두 난반사 표면 사이의 틈으로 광선 세 개를 쏘면 각 광선은 서로 다른 무작위 경로로 튕겨 나갑니다.
+
+.그림 9: 난반사 표면에서의 광선 반사
+image::https://raytracing.github.io/images/fig-1.09-light-bounce.jpg[난반사 표면에서의 광선 반사,align=center]
+
+광선은 반사되지 않고 표면에 흡수될 수도 있습니다. 표면이 어두울수록 광선이 흡수될 확률이 높아집니다(그래서 어둡게 보이는 것입니다). 사실 반사 방향을 무작위로 만드는 어떤 알고리즘이든 무광처럼 보이는 표면을 만들어 냅니다. 가장 직관적인 모델부터 시작해 봅시다. 표면에 부딪힌 광선이 표면 바깥쪽의 모든 방향으로 동일한 확률로 무작위 반사되는 재질입니다.
+
+.그림 10: 수평면 위 모든 방향으로의 균등 반사
+image::https://raytracing.github.io/images/fig-1.10-random-vec-horizon.jpg[수평면 위 모든 방향으로의 균등 반사,align=center]
+
+이 직관적인 재질은 가장 단순한 형태의 난반사이며, 실제로 초기 레이 트레이싱 논문 상당수가 이 방식을 사용했습니다(이후 잠시 뒤에 구현할 더 정확한 방식으로 발전했습니다). 현재 코드에는 광선을 무작위 방향으로 반사시키는 기능이 없으므로, 벡터 유틸리티 모듈(`vec3.py`)에 몇 가지 함수를 추가해야 합니다. 가장 먼저 필요한 것은 임의의 무작위 벡터를 생성하는 기능입니다.
+
+.vec3.py: `Vec3.random()` 무작위 벡터 생성 메서드 추가
+[source,python]
+----
+from __future__ import annotations
+
+import math
+
+from rtweekend import random_double
+
+
+class Vec3:
+    ...
+
+    def length_squared(self) -> float:
+        return self.x * self.x + self.y * self.y + self.z * self.z
+
+    @staticmethod
+    def random(min_val: float | None = None, max_val: float | None = None) -> Vec3:  # 추가
+        if min_val is None or max_val is None:
+            return Vec3(random_double(), random_double(), random_double())
+        return Vec3(
+            random_double(min_val, max_val),
+            random_double(min_val, max_val),
+            random_double(min_val, max_val),
+        )
+----
+
+다음으로는 무작위 벡터가 반드시 반구(hemisphere) 표면 위에 놓이도록 처리하는 방법을 알아야 합니다. 이를 해석적(analytical)으로 계산하는 방법도 있지만 의외로 이해하기 까다롭고 구현도 꽤 복잡합니다. 대신 가장 구현이 쉬운 알고리즘인 **기각법(rejection method)**을 사용합시다. 기각법은 원하는 조건을 만족하는 샘플이 나올 때까지 무작위 샘플을 반복해서 생성하는 방법입니다. 즉, 조건에 맞지 않는 나쁜 샘플은 버리고(기각하고) 좋은 샘플을 찾을 때까지 계속 시도합니다.
+
+기각법으로 반구 위의 무작위 벡터를 생성하는 올바른 방법은 여러 가지가 있지만, 여기서는 가장 단순한 3단계 방식을 사용합니다.
+
+. 단위 구(unit sphere) 내부에 무작위 벡터를 생성합니다.
+. 이 벡터를 정규화하여 구 표면까지 확장합니다.
+. 정규화된 벡터가 반대쪽 반구에 속한다면 방향을 반전합니다.
+
+먼저 기각법을 사용해 단위 구(반지름이 1인 구) 내부의 무작위 벡터를 생성합니다. 단위 구를 감싸는 정육면체(즉, stem:[x], stem:[y], stem:[z]가 모두 stem:[[-1, +1\]] 범위에 있는 공간) 안에서 임의의 점을 뽑습니다. 이 점이 단위 구 바깥에 놓이면 버리고, 단위 구 내부 또는 표면에 놓이는 점을 찾을 때까지 새 점을 생성합니다.
+
+.그림 11: 조건에 맞는 벡터를 찾기 전 두 벡터가 기각되는 모습(정규화 이전)
+image::https://raytracing.github.io/images/fig-1.11-sphere-vec.jpg[기각법으로 단위 구 내부 벡터 선택,align=center]
+
+.그림 12: 채택된 무작위 벡터를 정규화해 단위 벡터를 생성하는 모습
+image::https://raytracing.github.io/images/fig-1.12-sphere-unit-vec.jpg[채택된 벡터의 정규화,align=center]
+
+이 함수의 첫 번째 초안은 다음과 같습니다.
+
+.vec3.py: `random_unit_vector()` 함수 첫 번째 버전
+[source,python]
+----
+def unit_vector(v: Vec3) -> Vec3:
+    return v / v.length()
+
+
+def random_unit_vector() -> Vec3:  # 추가
+    while True:
+        p = Vec3.random(-1.0, 1.0)
+        lensq = p.length_squared()
+        if lensq <= 1.0:
+            return p / math.sqrt(lensq)
+----
+
+안타깝게도 여기에는 부동소수점 정밀도에서 비롯되는 작은 함정이 숨어 있습니다. 부동소수점 수는 정밀도가 유한하므로, 아주 작은 값은 제곱했을 때 0으로 언더플로(underflow)될 수 있습니다. 만약 세 좌표가 모두 매우 작다면(즉, 구의 중심에 아주 가깝다면) 벡터의 노름(길이)이 0이 되고, 이를 정규화하면 stem:[[\pm\infty, \pm\infty, \pm\infty\]]라는 잘못된 벡터가 만들어집니다. 이를 막기 위해 구 중심부의 이 "블랙홀" 영역 안에 들어오는 점도 함께 기각해야 합니다. 64비트 배정밀도 부동소수점(Python의 `float`)에서는 stem:[10^{-160}]보다 큰 값이라면 안전하게 처리할 수 있습니다.
+
+더 견고하게 수정한 함수는 다음과 같습니다.
+
+.vec3.py: 언더플로 방지를 추가한 `random_unit_vector()` 함수 두 번째 버전
+[source,python]
+----
+def random_unit_vector() -> Vec3:
+    while True:
+        p = Vec3.random(-1.0, 1.0)
+        lensq = p.length_squared()
+        if 1e-160 < lensq <= 1.0:  # 수정: 언더플로 방지
+            return p / math.sqrt(lensq)
+----
+
+이제 무작위 단위 벡터를 얻었으니, 표면 법선(surface normal)과 비교해 이 벡터가 올바른 반구 위에 있는지 판별할 수 있습니다.
+
+.그림 13: 법선 벡터는 어느 반구가 표면 바깥쪽인지 알려 줍니다
+image::https://raytracing.github.io/images/fig-1.13-surface-normal.jpg[표면 법선과 반구 방향 판별,align=center]
+
+표면 법선과 무작위 벡터의 내적(dot product)을 계산하면 같은 반구에 있는지 바로 알 수 있습니다. 내적이 양수이면 올바른 반구에 있는 것이고, 음수이면 벡터 방향을 반전해 주면 됩니다.
+
+.vec3.py: `random_on_hemisphere()` 함수 추가
+[source,python]
+----
+def random_unit_vector() -> Vec3:
+    while True:
+        p = Vec3.random(-1.0, 1.0)
+        lensq = p.length_squared()
+        if 1e-160 < lensq <= 1.0:
+            return p / math.sqrt(lensq)
+
+
+def random_on_hemisphere(normal: Vec3) -> Vec3:  # 추가
+    on_unit_sphere = random_unit_vector()
+    if dot(on_unit_sphere, normal) > 0.0:  # 법선과 같은 반구에 위치
+        return on_unit_sphere
+    return -on_unit_sphere
+----
+
+광선이 어떤 재질에서 반사될 때 색상의 100%를 유지하면 그 재질은 **흰색(white)**이고, 0%만 유지하면 **검은색(black)**입니다. 새 난반사 재질의 첫 시연으로 `_ray_color()` 함수가 한 번 반사될 때마다 색상의 50%만 반환하도록 설정해 봅시다. 그러면 보기 좋은 회색 구체가 렌더링될 것입니다.
+
+.camera.py: 무작위 반사 방향을 사용하는 `_ray_color()` 메서드
+[source,python]
+----
+from vec3 import Color, Vec3, random_on_hemisphere, unit_vector  # 수정
+
+
+class Camera:
+    ...
+
+    def _ray_color(self, r: Ray, world: Hittable) -> Color:
+        if (rec := world.hit(r, Interval(0.0, INFINITY))) is not None:
+            direction = random_on_hemisphere(rec.normal)  # 수정
+            return 0.5 * self._ray_color(Ray(rec.p, direction), world)  # 수정
+
+        unit_direction = unit_vector(r.direction)
+        a = 0.5 * (unit_direction.y + 1.0)
+        return (1.0 - a) * Color(1.0, 1.0, 1.0) + a * Color(0.5, 0.7, 1.0)
+----
+
+실제로 렌더링해 보면 제법 그럴듯한 회색 구체를 얻을 수 있습니다.
+
+.이미지 7: 난반사 구체의 첫 렌더링 결과
+image::https://raytracing.github.io/images/img-1.07-first-diffuse.png[난반사 구체의 첫 렌더링 결과,align=center]
+
+[[sec-ch09-limiting-child-rays]]
+=== 자식 광선 수 제한하기
+
+여기에는 잠재적인 문제가 하나 도사리고 있습니다. `_ray_color()` 함수가 재귀적으로 호출된다는 점에 주목하세요. 이 재귀는 언제 멈출까요? 광선이 아무 물체에도 부딪히지 않을 때입니다. 하지만 어떤 장면에서는 광선이 물체들 사이에서 아주 오랫동안 튕기면서 스택 오버플로(stack overflow)를 일으킬 수도 있습니다. 이를 방지하기 위해 최대 재귀 깊이(`max_depth`)를 제한하고, 최대 깊이에 도달하면 더 이상 빛을 모으지 않고 검은색(`Color(0.0, 0.0, 0.0)`)을 반환하도록 수정합시다.
+
+.camera.py: 재귀 깊이 제한(`max_depth`)을 추가한 `Camera` 클래스
+[source,python]
+----
+class Camera:
+    def __init__(
+        self,
+        aspect_ratio: float = 1.0,
+        image_width: int = 100,
+        samples_per_pixel: int = 10,
+        max_depth: int = 10,  # 추가: 광선의 최대 반사 횟수
+    ) -> None:
+        self.aspect_ratio = aspect_ratio
+        self.image_width = image_width
+        self.samples_per_pixel = samples_per_pixel
+        self.max_depth = max_depth  # 추가
+        ...
+
+    def render(self, world: Hittable, viewer: ViserViewer | None = None) -> np.ndarray:
+        self._initialize()
+        framebuffer = np.zeros((self._image_height, self.image_width, 3), dtype=np.uint8)
+
+        for j in range(self._image_height):
+            for i in range(self.image_width):
+                pixel_color = Color(0.0, 0.0, 0.0)
+                for _ in range(self.samples_per_pixel):
+                    r = self._get_ray(i, j)
+                    pixel_color += self._ray_color(r, self.max_depth, world)  # 수정
+
+                rgb = color_to_rgb_u8(self._pixel_samples_scale * pixel_color)
+                framebuffer[j, i] = rgb
+                if viewer is not None:
+                    viewer.set_pixel(i, j, rgb)
+
+            if viewer is not None and (j % 8 == 0 or j == self._image_height - 1):
+                viewer.update((j + 1) / self._image_height * 100.0)
+
+        return framebuffer
+
+    def _ray_color(self, r: Ray, depth: int, world: Hittable) -> Color:  # 수정
+        # 광선 반사 횟수 한도를 초과하면 더 이상 빛을 수집하지 않습니다.
+        if depth <= 0:  # 추가
+            return Color(0.0, 0.0, 0.0)  # 추가
+
+        if (rec := world.hit(r, Interval(0.0, INFINITY))) is not None:
+            direction = random_on_hemisphere(rec.normal)
+            return 0.5 * self._ray_color(Ray(rec.p, direction), depth - 1, world)  # 수정
+
+        unit_direction = unit_vector(r.direction)
+        a = 0.5 * (unit_direction.y + 1.0)
+        return (1.0 - a) * Color(1.0, 1.0, 1.0) + a * Color(0.5, 0.7, 1.0)
+----
+
+[TIP]
+.Python + Viser 팁: Python의 재귀 깊이 한계와 `max_depth`
+====
+Python은 기본적으로 재귀 호출 깊이를 1,000으로 제한(`RecursionError`)합니다. 따라서 `max_depth`를 명시적으로 두는 것은 성능뿐 아니라 프로그램의 안정성을 위해서도 필수입니다. 대부분의 장면에서는 `max_depth = 10`~`50` 범위면 시각적으로 충분한 결과를 얻을 수 있습니다.
+====
+
+이제 `main.py`도 새 `max_depth` 제한을 사용하도록 업데이트합니다.
+
+.main.py: 최대 광선 반사 깊이(`max_depth`) 설정
+[source,python]
+----
+def main() -> None:
+    ...
+    cam = Camera()
+    cam.aspect_ratio = 16.0 / 9.0
+    cam.image_width = 400
+    cam.samples_per_pixel = 20  # 고화질 출력 시 100
+    cam.max_depth = 50  # 추가
+
+    image_height = max(1, int(cam.image_width / cam.aspect_ratio))
+    viewer = ViserViewer(cam.image_width, image_height, title="Chapter 9: Diffuse")
+    viewer.sync_spheres([obj for obj in world.objects if isinstance(obj, Sphere)])
+
+    cam.render(world, viewer=viewer)
+    viewer.save_png("ch09_diffuse.png")
+    viewer.sleep_forever()
+----
+
+이처럼 매우 단순한 장면에서는 이전과 거의 동일한 결과를 얻게 됩니다.
+
+.이미지 8: 반사 횟수를 제한한 난반사 구체의 두 번째 렌더링 결과
+image::https://raytracing.github.io/images/img-1.08-second-diffuse.png[반사 횟수를 제한한 난반사 구체,align=center]
+
+[[sec-ch09-fixing-shadow-acne]]
+=== 섀도우 아크네 해결하기
+
+여기서 해결해야 할 미묘한 버그가 하나 더 있습니다. 광선이 표면과 교차할 때 교차점을 정확히 계산하려고 하지만, 안타깝게도 이 계산은 부동소수점 반올림 오차(rounding error)의 영향을 받아 교차점이 아주 미세하게 어긋날 수 있습니다. 그 결과 표면에서 무작위로 산란되는 다음 광선의 원점이 표면에 완벽하게 맞닿지 못하게 됩니다. 표면 바로 위일 수도 있고, 표면 바로 아래일 수도 있습니다. 만약 광선의 원점이 표면 바로 아래에 위치하면, 그 광선은 자기 자신이 출발한 표면과 다시 충돌하게 됩니다. 즉, 충돌 함수가 stem:[t = 0.00000001] 같은 아주 작은 부동소수점 근삿값에서 가장 가까운 표면을 찾아 버리는 것입니다. 이를 해결하는 가장 간단한 방법은 계산된 교차점에 지나치게 가까운 충돌을 무시하는 것입니다.
+
+.camera.py: 반사 광선의 원점 허용 오차를 적용한 `_ray_color()` 메서드
+[source,python]
+----
+class Camera:
+    ...
+
+    def _ray_color(self, r: Ray, depth: int, world: Hittable) -> Color:
+        # 광선 반사 횟수 한도를 초과하면 더 이상 빛을 수집하지 않습니다.
+        if depth <= 0:
+            return Color(0.0, 0.0, 0.0)
+
+        if (rec := world.hit(r, Interval(0.001, INFINITY))) is not None:  # 수정
+            direction = random_on_hemisphere(rec.normal)
+            return 0.5 * self._ray_color(Ray(rec.p, direction), depth - 1, world)
+
+        unit_direction = unit_vector(r.direction)
+        a = 0.5 * (unit_direction.y + 1.0)
+        return (1.0 - a) * Color(1.0, 1.0, 1.0) + a * Color(0.5, 0.7, 1.0)
+----
+
+이렇게 하면 **섀도우 아크네(shadow acne)** 문제가 사라집니다. 네, 실제로 그렇게 부르는 용어입니다! 수정 후 결과는 다음과 같습니다.
+
+.이미지 9: 섀도우 아크네가 제거된 난반사 구체
+image::https://raytracing.github.io/images/img-1.09-no-acne.png[섀도우 아크네가 제거된 난반사 구체,align=center]
+
+[[sec-ch09-true-lambertian]]
+=== 진정한 람베르트 반사
+
+반구 전체에 반사 광선을 균등하게 산란시켜도 꽤 부드러운 난반사 모델을 얻을 수 있지만, 여기서 한 단계 더 나아갈 수 있습니다. 실제 난반사 물체를 더 정확히 표현하는 모델은 **람베르트(Lambertian)** 분포입니다. 이 분포는 반사 광선을 stem:[\cos(\phi)]에 비례하도록 산란시키며, 여기서 stem:[\phi]는 반사 광선과 표면 법선 사이의 각도입니다. 즉, 반사 광선은 표면 법선 근처 방향으로 산란될 확률이 가장 높고, 법선에서 멀어질수록 산란될 확률이 낮아집니다. 이러한 비균등 람베르트 분포는 앞서 사용한 균등 산란보다 현실 세계의 재질 반사를 훨씬 잘 모사합니다.
+
+이 분포는 표면 법선 벡터에 무작위 단위 벡터를 더하는 것만으로 만들 수 있습니다. 표면의 교차점에는 충돌 위치 stem:[\mathbf{p}]와 표면 법선 stem:[\mathbf{n}]이 있습니다. 교차점에서 표면은 정확히 두 면을 가지므로, 임의의 교차점에 접하는 단위 구는 표면의 양쪽에 각각 하나씩, 딱 두 개만 존재합니다. 이 두 단위 구의 중심은 표면에서 반지름 길이만큼, 즉 단위 구이므로 정확히 1만큼 떨어져 있습니다.
+
+한 구는 표면 법선 방향(stem:[\mathbf{n}])으로 이동해 있고, 다른 구는 반대 방향(stem:[-\mathbf{n}])으로 이동해 있습니다. 이렇게 하면 교차점에서 표면에 **딱** 접하는 단위 구 두 개가 만들어집니다. 한 구의 중심은 stem:[(\mathbf{P} + \mathbf{n})]이고 다른 구의 중심은 stem:[(\mathbf{P} - \mathbf{n})]입니다. 중심이 stem:[(\mathbf{P} - \mathbf{n})]인 구는 표면 **안쪽**에 있고, 중심이 stem:[(\mathbf{P} + \mathbf{n})]인 구는 표면 **바깥쪽**에 있습니다.
+
+우리는 광선의 원점과 같은 쪽(바깥쪽)에 접하는 단위 구를 선택합니다. 이 반지름 1인 구 표면 위에서 임의의 점 stem:[\mathbf{S}]를 뽑고, 충돌 지점 stem:[\mathbf{P}]에서 그 점 stem:[\mathbf{S}]로 향하는 광선(즉, 벡터 stem:[(\mathbf{S} - \mathbf{P})])을 보냅니다.
+
+.그림 14: 람베르트 분포에 따른 무작위 반사 벡터 생성
+image::https://raytracing.github.io/images/fig-1.14-rand-unitvec.jpg[람베르트 분포에 따른 무작위 반사 벡터 생성,align=center]
+
+코드 변경은 아주 간단합니다.
+
+.camera.py: 람베르트 난반사를 적용한 `_ray_color()` 메서드
+[source,python]
+----
+from vec3 import Color, Vec3, random_unit_vector, unit_vector  # 수정
+
+
+class Camera:
+    ...
+
+    def _ray_color(self, r: Ray, depth: int, world: Hittable) -> Color:
+        # 광선 반사 횟수 한도를 초과하면 더 이상 빛을 수집하지 않습니다.
+        if depth <= 0:
+            return Color(0.0, 0.0, 0.0)
+
+        if (rec := world.hit(r, Interval(0.001, INFINITY))) is not None:
+            direction = rec.normal + random_unit_vector()  # 수정
+            return 0.5 * self._ray_color(Ray(rec.p, direction), depth - 1, world)
+
+        unit_direction = unit_vector(r.direction)
+        a = 0.5 * (unit_direction.y + 1.0)
+        return (1.0 - a) * Color(1.0, 1.0, 1.0) + a * Color(0.5, 0.7, 1.0)
+----
+
+렌더링해 보면 비슷한 이미지를 얻게 됩니다.
+
+.이미지 10: 올바른 람베르트 구체의 렌더링 결과
+image::https://raytracing.github.io/images/img-1.10-correct-lambertian.png[올바른 람베르트 구체 렌더링 결과,align=center]
+
+구체가 두 개뿐인 단순한 장면이라 두 난반사 방식의 차이를 한눈에 알아보기 어려울 수 있지만, 자세히 보면 두 가지 중요한 시각적 차이를 발견할 수 있습니다.
+
+. 변경 이후 그림자가 더 또렷하고 짙어졌습니다.
+. 두 구체 모두 하늘빛의 영향을 받아 살짝 푸른 기운을 띠게 되었습니다.
+
+이 두 변화 모두 빛이 덜 균등하게 산란되기 때문에 발생합니다. 더 많은 광선이 법선 방향으로 산란되므로, 난반사 물체는 카메라 쪽으로 튕겨 오는 빛이 줄어들어 더 **어둡게** 보입니다. 그림자 영역에서도 더 많은 빛이 수직 위쪽으로 튕겨 나가기 때문에 구체 아래쪽이 더 어두워집니다.
+
+일상에서 접하는 물체 중 완벽한 난반사체는 많지 않기 때문에, 이런 물체가 빛 아래에서 어떻게 보이는지에 대한 우리의 시각적 직관은 정확하지 않을 수 있습니다. 책이 진행되면서 장면이 복잡해질수록 여기서 소개한 서로 다른 난반사 모델을 번갈아 적용해 보길 권장합니다. 흥미로운 장면 대부분에는 난반사 재질이 많이 쓰이므로, 각 난반사 방식이 장면의 조명에 미치는 영향을 이해하면 큰 통찰을 얻을 수 있습니다.
+
+[[sec-ch09-gamma-correction]]
+=== 정확한 색상 강도를 위한 감마 보정
+
+구체 아래쪽 그림자를 주목해 보세요. 전체 그림이 매우 어둡습니다. 하지만 우리의 구체는 매 반사마다 에너지의 절반만 흡수하는 50% 반사체입니다. 현실에서라면 꽤 밝은 연회색으로 보여야 하는데 실제로는 상당히 어둡게 보입니다. 난반사 재질의 전체 밝기 범위(gamut)를 훑어보면 이 현상을 훨씬 명확히 확인할 수 있습니다. 먼저 `_ray_color()` 함수의 반사율을 `0.5`(50%)에서 `0.1`(10%)로 바꿔 봅시다.
+
+.camera.py: 반사율 10%를 적용한 `_ray_color()` 메서드
+[source,python]
+----
+class Camera:
+    ...
+
+    def _ray_color(self, r: Ray, depth: int, world: Hittable) -> Color:
+        # 광선 반사 횟수 한도를 초과하면 더 이상 빛을 수집하지 않습니다.
+        if depth <= 0:
+            return Color(0.0, 0.0, 0.0)
+
+        if (rec := world.hit(r, Interval(0.001, INFINITY))) is not None:
+            direction = rec.normal + random_unit_vector()
+            return 0.1 * self._ray_color(Ray(rec.p, direction), depth - 1, world)  # 수정
+
+        unit_direction = unit_vector(r.direction)
+        a = 0.5 * (unit_direction.y + 1.0)
+        return (1.0 - a) * Color(1.0, 1.0, 1.0) + a * Color(0.5, 0.7, 1.0)
+----
+
+반사율 10%로 렌더링한 다음, 반사율을 30%, 50%, 70%, 마지막으로 90%로 바꾸어 각각 렌더링합니다. 이렇게 얻은 다섯 장의 이미지를 왼쪽에서 오른쪽으로 이어 붙이면 현재 렌더러의 밝기 단계를 한눈에 볼 수 있습니다. 지금까지 우리가 사용해 온 렌더러의 결과는 다음과 같습니다.
+
+.이미지 11: 지금까지의 렌더러가 출력한 선형 공간 밝기 단계(10%, 30%, 50%, 70%, 90%)
+image::https://raytracing.github.io/images/img-1.11-linear-gamut.png[선형 공간 밝기 단계,align=center]
+
+자세히 보거나 컬러 피커로 찍어 보면, 가운데에 있는 50% 반사율 렌더링 결과가 흰색과 검은색의 정중앙(중간 회색, middle-gray)이라고 보기에는 지나치게 어둡다는 것을 알 수 있습니다. 오히려 70% 반사체가 중간 회색에 더 가깝습니다. 그 이유는 거의 모든 컴퓨터 프로그램이 이미지 파일에 기록되기 전에 **감마 보정(gamma correction)**이 적용되었다고 가정하기 때문입니다. 즉, 0에서 1 사이의 색상 값이 바이트로 저장되기 전에 어떤 변환을 거쳤다고 기대합니다. 이러한 변환 없이 그대로 기록된 이미지 데이터는 **선형 공간(linear space)**에 있다고 하며, 변환이 적용된 이미지는 **감마 공간(gamma space)**에 있다고 합니다. 우리가 사용하는 이미지 뷰어나 웹 브라우저는 감마 공간의 이미지를 기대하는데, 우리는 선형 공간의 이미지를 넘겨주고 있었기 때문에 이미지가 부정확하게 어둡게 보인 것입니다.
+
+이미지를 감마 공간에 저장해야 하는 데에는 여러 타당한 이유가 있지만, 여기서는 그 사실만 알고 넘어가도 충분합니다. 이미지 뷰어가 우리 이미지를 더 정확하게 표시할 수 있도록 데이터를 감마 공간으로 변환합시다. 간단한 근사치로 "감마 2(gamma 2)" 변환을 사용할 수 있습니다. 감마 2는 감마 공간에서 선형 공간으로 갈 때 적용하는 거듭제곱 지수입니다. 우리는 반대로 선형 공간에서 감마 공간으로 가야 하므로 감마 2의 역변환, 즉 지수가 stem:[1 / \mathit{gamma}]인 제곱근(`math.sqrt`)을 취하면 됩니다. 또한 음수 입력이 들어와도 안전하게 처리하도록 방어 코드를 넣습니다.
+
+.color.py: 감마 보정이 추가된 `linear_to_gamma()`와 `color_to_rgb_u8()` 함수
+[source,python]
+----
+from __future__ import annotations
+
+import math  # 추가
+
+from interval import Interval
+from vec3 import Color
+
+_INTENSITY = Interval(0.000, 0.999)
+
+
+def linear_to_gamma(linear_component: float) -> float:  # 추가
+    if linear_component > 0.0:
+        return math.sqrt(linear_component)
+    return 0.0
+
+
+def color_to_rgb_u8(pixel_color: Color) -> tuple[int, int, int]:
+    r = pixel_color.x
+    g = pixel_color.y
+    b = pixel_color.z
+
+    # 감마 2 기준으로 선형 공간에서 감마 공간으로 변환합니다.
+    r = linear_to_gamma(r)  # 추가
+    g = linear_to_gamma(g)  # 추가
+    b = linear_to_gamma(b)  # 추가
+
+    # [0, 1] 범위의 색상 성분을 [0, 255] 바이트 범위로 변환합니다.
+    rbyte = int(256 * _INTENSITY.clamp(r))
+    gbyte = int(256 * _INTENSITY.clamp(g))
+    bbyte = int(256 * _INTENSITY.clamp(b))
+
+    return (rbyte, gbyte, bbyte)
+----
+
+[TIP]
+.Python + Viser 팁: `viser` 브라우저 뷰어와 감마 보정
+====
+`ViserViewer`가 `server.gui.add_image()`로 전송하는 PNG/JPEG 이미지는 웹 브라우저에서 sRGB(약 감마 2.2) 공간으로 해석됩니다. 따라서 `color_to_rgb_u8()`에 `linear_to_gamma()`를 적용하는 즉시 브라우저에 표시되는 실시간 렌더링 결과와 `save_png()`로 저장되는 파일 모두에서 밝기 계조가 훨씬 자연스럽게 보정됩니다.
+====
+
+이 감마 보정을 적용하면 어두운 영역에서 밝은 영역까지 훨씬 일관된 밝기 변화를 얻을 수 있습니다.
+
+.이미지 12: 감마 보정이 적용된 렌더러의 밝기 단계(10%, 30%, 50%, 70%, 90%)
+image::https://raytracing.github.io/images/img-1.12-gamma-gamut.png[감마 보정이 적용된 밝기 단계,align=center]

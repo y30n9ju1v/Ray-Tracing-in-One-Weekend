@@ -1,0 +1,325 @@
+[[ch13-defocus-blur]]
+== 초점 흐림(피사계 심도)
+
+이제 마지막 기능인 _초점 흐림(defocus blur)_을 구현해 봅시다. 참고로 사진작가들은 이를 _피사계 심도(depth of field)_라고 부르므로, 레이 트레이싱을 하는 친구들 사이에서는 꼭 _초점 흐림_이라는 용어를 쓰시기 바랍니다.
+
+실제 카메라에서 초점 흐림이 발생하는 이유는, 빛을 모으기 위해 단순한 바늘구멍(pinhole)이 아니라 큰 구멍이 필요하기 때문입니다. 구멍만 크면 모든 것이 흐려지겠지만, 필름이나 센서 앞에 렌즈를 두면 모든 사물에 초점이 딱 맞는 특정 거리가 생깁니다. 그 거리에 놓인 물체는 선명하게 보이고, 그 거리에서 멀어질수록 선형적으로 점점 흐려집니다. 렌즈는 이렇게 생각할 수 있습니다. 포커스 거리에 있는 특정 한 점_에서_ 출발해 렌즈에 닿은 모든 광선은 이미지 센서의 단 한 점_으로_ 모이도록 굴절됩니다.
+
+카메라 중심과 모든 사물에 완벽하게 초점이 맞는 평면 사이의 거리를 _포커스 거리(focus distance)_라고 부릅니다. 포커스 거리는 보통 _초점 거리(focal length)_와 다르다는 점에 유의해야 합니다. 초점 거리는 카메라 중심과 이미지 평면 사이의 거리입니다. 하지만 우리의 모델에서는 픽셀 격자를 포커스 평면 바로 위에 배치할 것이므로, 즉 카메라 중심에서 _포커스 거리_만큼 떨어진 곳에 두므로 두 값이 같아집니다.
+
+물리적인 카메라에서는 렌즈와 필름/센서 사이의 거리를 조절해 포커스 거리를 바꿉니다. 초점을 바꿀 때 카메라 본체에 대해 렌즈가 앞뒤로 움직이는 이유가 바로 이 때문입니다(스마트폰 카메라에서도 같은 일이 일어나지만, 보통 센서가 움직입니다). "조리개(aperture)"는 렌즈의 유효 크기를 조절하는 구멍입니다. 실제 카메라에서는 빛이 더 필요할 때 조리개를 크게 열며, 그러면 포커스 거리에서 벗어난 물체가 더 많이 흐려집니다. 반면 우리의 가상 카메라는 완벽한 센서를 가지고 있어 빛이 더 필요하지 않으므로, 초점 흐림 효과를 원할 때만 조리개를 사용합니다.
+
+[[sec-ch13-thin-lens-approximation]]
+=== 얇은 렌즈 근사
+
+실제 카메라는 복잡한 복합 렌즈를 사용합니다. 코드에서도 센서 -> 렌즈 -> 조리개 순서를 그대로 시뮬레이션하고, 광선을 어디로 보낼지 계산한 뒤 이미지를 뒤집을 수 있습니다(필름에는 상이 거꾸로 맺히기 때문입니다). 하지만 컴퓨터 그래픽스에서는 보통 _얇은 렌즈 근사(thin lens approximation)_를 사용합니다.
+
+.그림 21: 카메라 렌즈 모델
+image::https://raytracing.github.io/images/fig-1.21-cam-lens.jpg[카메라 렌즈 모델,align=center]
+
+카메라 내부를 시뮬레이션할 필요는 없습니다. 카메라 바깥의 이미지를 렌더링하는 목적에는 불필요한 복잡성만 더할 뿐입니다. 대신, 무한히 얇은 원형 "렌즈"에서 광선을 출발시켜 포커스 평면(렌즈에서 `focus_dist`만큼 떨어진 평면) 위의 관심 픽셀을 향해 발사합니다. 3D 공간에서 이 평면 위에 있는 모든 것은 완벽하게 초점이 맞습니다.
+
+실제로는 뷰포트를 이 평면 위에 배치함으로써 이를 구현합니다. 모든 요소를 정리하면 다음과 같습니다.
+
+. 포커스 평면은 카메라 시선 방향에 직교합니다.
+. 포커스 거리는 카메라 중심에서 포커스 평면까지의 거리입니다.
+. 뷰포트는 포커스 평면 위에 놓이며, 카메라 시선 방향 벡터를 중심으로 정렬됩니다.
+. 픽셀 위치 격자는 3D 공간 속의 뷰포트 내부에 위치합니다.
+. 무작위 이미지 샘플 위치는 현재 픽셀 위치 주변 영역에서 선택됩니다.
+. 카메라는 렌즈 위의 무작위 점에서 현재 이미지 샘플 위치를 통과하는 광선을 발사합니다.
+
+.그림 22: 카메라 포커스 평면
+image::https://raytracing.github.io/images/fig-1.22-cam-film-plane.jpg[카메라 포커스 평면,align=center]
+
+[[sec-ch13-generating-sample-rays]]
+=== 샘플 광선 생성하기
+
+초점 흐림이 없을 때는 모든 장면 광선이 카메라 중심(`lookfrom`)에서 출발합니다. 초점 흐림을 구현하려면 카메라 중심을 원점으로 하는 원판(disk)을 만듭니다. 이 원판의 반지름이 클수록 초점 흐림이 강해집니다. 기존 카메라는 반지름이 0인 초점 흐림 원판(흐림 전혀 없음)을 가진 셈이어서 모든 광선이 원판 중심(`lookfrom`)에서 출발했다고 생각할 수 있습니다.
+
+그렇다면 초점 흐림 원판의 크기는 얼마로 해야 할까요? 이 원판의 크기가 초점 흐림의 정도를 결정하므로 `Camera` 클래스의 매개변수로 두어야 합니다. 원판의 반지름 자체를 매개변수로 받을 수도 있지만, 그렇게 하면 투영 거리에 따라 흐림 정도가 달라집니다. 조금 더 다루기 편한 방법은 뷰포트 중심을 꼭짓점으로 하고 카메라 중심의 초점 흐림 원판을 밑면으로 하는 원뿔의 각도를 지정하는 것입니다. 이렇게 하면 같은 구도에서 포커스 거리를 바꾸더라도 더 일관된 결과를 얻을 수 있습니다.
+
+초점 흐림 원판에서 무작위 점을 뽑아야 하므로 이를 수행할 `random_in_unit_disk()` 함수가 필요합니다. 이 함수는 `random_unit_vector()`와 같은 방식이지만 2차원에서 동작합니다.
+
+.vec3.py: 단위 원판 내부의 무작위 점 생성 함수
+[source,python]
+----
+from rtweekend import random_double
+
+
+def unit_vector(v: Vec3) -> Vec3:
+    return v / v.length()
+
+
+# 추가
+def random_in_unit_disk() -> Vec3:
+    while True:
+        p = Vec3(random_double(-1.0, 1.0), random_double(-1.0, 1.0), 0.0)
+        if p.length_squared() < 1.0:
+            return p
+----
+
+이제 광선이 초점 흐림 원판에서 출발하도록 `Camera` 클래스를 수정합시다.
+
+.camera.py: 초점 흐림(피사계 심도)을 지원하는 최종 Camera 클래스
+[source,python]
+----
+from __future__ import annotations
+
+import math
+import sys
+from typing import TYPE_CHECKING
+
+import numpy as np
+
+from color import color_to_rgb_u8
+from hittable import Hittable
+from interval import Interval
+from ray import Ray
+from rtweekend import INFINITY, degrees_to_radians, random_double
+from vec3 import Color, Point3, Vec3, cross, random_in_unit_disk, unit_vector
+
+if TYPE_CHECKING:
+    from viewer import ViserViewer
+
+
+class Camera:
+    def __init__(self) -> None:
+        self.aspect_ratio: float = 1.0  # 이미지 너비/높이 비율
+        self.image_width: int = 100  # 렌더링 이미지 가로 픽셀 수
+        self.samples_per_pixel: int = 10  # 픽셀당 무작위 샘플 수
+        self.max_depth: int = 10  # 광선 최대 반사 횟수
+
+        self.vfov: float = 90.0  # 수직 시야각(도 단위)
+        self.lookfrom: Point3 = Point3(0.0, 0.0, 0.0)  # 카메라 위치
+        self.lookat: Point3 = Point3(0.0, 0.0, -1.0)  # 카메라가 바라보는 지점
+        self.vup: Vec3 = Vec3(0.0, 1.0, 0.0)  # 카메라 기준 "위쪽" 방향
+
+        self.defocus_angle: float = 0.0  # 추가: 각 픽셀을 통과하는 광선의 변동 각도
+        self.focus_dist: float = 10.0  # 추가: lookfrom에서 완벽히 초점이 맞는 평면까지의 거리
+
+        self._image_height: int = 0
+        self._pixel_samples_scale: float = 0.0
+        self._center: Point3 = Point3(0.0, 0.0, 0.0)
+        self._pixel00_loc: Point3 = Point3(0.0, 0.0, 0.0)
+        self._pixel_delta_u: Vec3 = Vec3(0.0, 0.0, 0.0)
+        self._pixel_delta_v: Vec3 = Vec3(0.0, 0.0, 0.0)
+        self._u: Vec3 = Vec3(0.0, 0.0, 0.0)
+        self._v: Vec3 = Vec3(0.0, 0.0, 0.0)
+        self._w: Vec3 = Vec3(0.0, 0.0, 0.0)
+        self._defocus_disk_u: Vec3 = Vec3(0.0, 0.0, 0.0)  # 추가: 초점 흐림 원판 수평 반지름 벡터
+        self._defocus_disk_v: Vec3 = Vec3(0.0, 0.0, 0.0)  # 추가: 초점 흐림 원판 수직 반지름 벡터
+
+    def render(
+        self,
+        world: Hittable,
+        viewer: ViserViewer | None = None,
+    ) -> np.ndarray:
+        self._initialize()
+        if viewer is not None:
+            viewer.sync_camera(
+                self.lookfrom, self._u, self._v, self._w, self.vfov
+            )
+
+        framebuffer = (
+            viewer.framebuffer
+            if viewer is not None
+            else np.zeros((self._image_height, self.image_width, 3), dtype=np.uint8)
+        )
+
+        for j in range(self._image_height):
+            print(
+                f"\r남은 스캔라인: {self._image_height - j} ",
+                end="",
+                file=sys.stderr,
+                flush=True,
+            )
+            for i in range(self.image_width):
+                pixel_color = Color(0.0, 0.0, 0.0)
+                for _ in range(self.samples_per_pixel):
+                    r = self._get_ray(i, j)
+                    pixel_color += self._ray_color(r, self.max_depth, world)
+
+                rgb = color_to_rgb_u8(self._pixel_samples_scale * pixel_color)
+                if viewer is not None:
+                    viewer.set_pixel(i, j, rgb)
+                else:
+                    framebuffer[j, i] = rgb
+
+            # 8스캔라인마다(그리고 마지막 줄에서) viser 화면과 진행률 갱신
+            if viewer is not None and (
+                (j + 1) % 8 == 0 or j == self._image_height - 1
+            ):
+                viewer.update((j + 1) / self._image_height * 100.0)
+
+        print("\r완료.                      ", file=sys.stderr)
+        return framebuffer
+
+    def _initialize(self) -> None:
+        self._image_height = max(1, int(self.image_width / self.aspect_ratio))
+        self._pixel_samples_scale = 1.0 / self.samples_per_pixel
+
+        self._center = self.lookfrom
+
+        # 뷰포트 크기 결정 (기존 focal_length 계산 제거, focus_dist 사용)
+        theta = degrees_to_radians(self.vfov)
+        h = math.tan(theta / 2.0)
+        viewport_height = 2.0 * h * self.focus_dist  # 수정
+        viewport_width = viewport_height * (self.image_width / self._image_height)
+
+        # 카메라 좌표계의 단위 기저 벡터 u, v, w 계산
+        self._w = unit_vector(self.lookfrom - self.lookat)
+        self._u = unit_vector(cross(self.vup, self._w))
+        self._v = cross(self._w, self._u)
+
+        # 뷰포트 가로 및 세로 가장자리 벡터 계산
+        viewport_u = viewport_width * self._u
+        viewport_v = viewport_height * (-self._v)
+
+        # 인접 픽셀 간의 가로·세로 델타 벡터 계산
+        self._pixel_delta_u = viewport_u / self.image_width
+        self._pixel_delta_v = viewport_v / self._image_height
+
+        # 수정: 좌측 상단 픽셀 위치 계산
+        viewport_upper_left = (
+            self._center - (self.focus_dist * self._w) - viewport_u / 2.0 - viewport_v / 2.0
+        )
+        self._pixel00_loc = viewport_upper_left + 0.5 * (
+            self._pixel_delta_u + self._pixel_delta_v
+        )
+
+        # 추가: 카메라 초점 흐림 원판 기저 벡터 계산
+        defocus_radius = self.focus_dist * math.tan(
+            degrees_to_radians(self.defocus_angle / 2.0)
+        )
+        self._defocus_disk_u = self._u * defocus_radius
+        self._defocus_disk_v = self._v * defocus_radius
+
+    def _get_ray(self, i: int, j: int) -> Ray:
+        # 수정: 초점 흐림 원판에서 출발해 픽셀 (i, j) 주변의
+        # 무작위 샘플 지점을 향하는 카메라 광선 생성
+        offset = self._sample_square()
+        pixel_sample = (
+            self._pixel00_loc
+            + ((i + offset.x) * self._pixel_delta_u)
+            + ((j + offset.y) * self._pixel_delta_v)
+        )
+
+        # 수정: defocus_angle이 0 이하면 카메라 중심에서, 크면 원판에서 출발
+        ray_origin = (
+            self._center if self.defocus_angle <= 0.0 else self._defocus_disk_sample()
+        )
+        ray_direction = pixel_sample - ray_origin
+
+        return Ray(ray_origin, ray_direction)
+
+    def _sample_square(self) -> Vec3:
+        # [-0.5, -0.5] ~ [+0.5, +0.5] 단위 정사각형 내부의 무작위 점으로 향하는 벡터 반환
+        return Vec3(random_double() - 0.5, random_double() - 0.5, 0.0)
+
+    def _defocus_disk_sample(self) -> Point3:
+        # 추가: 카메라 초점 흐림 원판 내부의 무작위 점 반환
+        p = random_in_unit_disk()
+        return self._center + (p.x * self._defocus_disk_u) + (p.y * self._defocus_disk_v)
+
+    def _ray_color(self, r: Ray, depth: int, world: Hittable) -> Color:
+        # 광선 반사 횟수 한도를 초과하면 더 이상 빛을 수집하지 않습니다.
+        if depth <= 0:
+            return Color(0.0, 0.0, 0.0)
+
+        if (rec := world.hit(r, Interval(0.001, INFINITY))) is not None:
+            if rec.mat is not None and (result := rec.mat.scatter(r, rec)) is not None:
+                attenuation, scattered = result
+                return attenuation * self._ray_color(scattered, depth - 1, world)
+            return Color(0.0, 0.0, 0.0)
+
+        unit_direction = unit_vector(r.direction)
+        a = 0.5 * (unit_direction.y + 1.0)
+        return (1.0 - a) * Color(1.0, 1.0, 1.0) + a * Color(0.5, 0.7, 1.0)
+----
+
+이제 큰 조리개 값을 사용해 렌더링해 봅시다.
+
+.main.py: 초점 흐림(피사계 심도)을 적용한 카메라 설정
+[source,python]
+----
+from __future__ import annotations
+
+from camera import Camera
+from hittable_list import HittableList
+from material import Dielectric, Lambertian, Metal
+from sphere import Sphere
+from vec3 import Color, Point3, Vec3
+from viewer import ViserViewer
+
+
+def main() -> None:
+    world = HittableList()
+
+    material_ground = Lambertian(Color(0.8, 0.8, 0.0))
+    material_center = Lambertian(Color(0.1, 0.2, 0.5))
+    material_left = Dielectric(1.50)
+    material_bubble = Dielectric(1.00 / 1.50)
+    material_right = Metal(Color(0.8, 0.6, 0.2), 1.0)
+
+    world.add(Sphere(Point3(0.0, -100.5, -1.0), 100.0, material_ground))
+    world.add(Sphere(Point3(0.0, 0.0, -1.2), 0.5, material_center))
+    world.add(Sphere(Point3(-1.0, 0.0, -1.0), 0.5, material_left))
+    world.add(Sphere(Point3(-1.0, 0.0, -1.0), 0.4, material_bubble))
+    world.add(Sphere(Point3(1.0, 0.0, -1.0), 0.5, material_right))
+
+    cam = Camera()
+    cam.aspect_ratio = 16.0 / 9.0
+    cam.image_width = 400
+    cam.samples_per_pixel = 50  # 빠른 실습용 (고화질은 100 이상 권장)
+    cam.max_depth = 50
+
+    cam.vfov = 20.0
+    cam.lookfrom = Point3(-2.0, 2.0, 1.0)
+    cam.lookat = Point3(0.0, 0.0, -1.0)
+    cam.vup = Vec3(0.0, 1.0, 0.0)
+
+    cam.defocus_angle = 10.0  # 추가
+    cam.focus_dist = 3.4  # 추가
+
+    image_height = max(1, int(cam.image_width / cam.aspect_ratio))
+    viewer = ViserViewer(cam.image_width, image_height)
+    viewer.sync_spheres(world.objects)
+
+    cam.render(world, viewer=viewer)
+    viewer.save_png("depth_of_field.png")
+    viewer.sleep_forever()
+
+
+if __name__ == "__main__":
+    main()
+----
+
+실행하면 다음과 같은 결과를 얻습니다.
+
+.이미지 22: 피사계 심도가 적용된 구체들
+image::https://raytracing.github.io/images/img-1.22-depth-of-field.png[피사계 심도가 적용된 구체들,align=center]
+
+[TIP]
+.Python + Viser 팁: 브라우저에서 조리개와 포커스 거리 실시간 조절하기
+====
+초점 흐림 효과는 `defocus_angle`과 `focus_dist` 값을 조금씩 바꿔 보며 차이를 비교할 때 가장 직관적으로 이해됩니다. `viser`의 슬라이더와 버튼을 추가하면 `lookfrom`에서 중앙 구체까지의 거리(약 `3.4`)를 기준으로 초점이 맞고 흐려지는 변화를 브라우저에서 곧바로 실험할 수 있습니다.
+
+[source,python]
+----
+with viewer.server.gui.add_folder("Defocus Blur"):
+    angle_slider = viewer.server.gui.add_slider(
+        "Defocus Angle", min=0.0, max=20.0, step=0.5, initial_value=cam.defocus_angle
+    )
+    focus_slider = viewer.server.gui.add_slider(
+        "Focus Distance", min=1.0, max=10.0, step=0.1, initial_value=cam.focus_dist
+    )
+    render_btn = viewer.server.gui.add_button("Re-render")
+
+
+@render_btn.on_click
+def _(_) -> None:
+    cam.defocus_angle = float(angle_slider.value)
+    cam.focus_dist = float(focus_slider.value)
+    cam.render(world, viewer=viewer)
+----
+====

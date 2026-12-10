@@ -1,0 +1,10 @@
+[project]
+name = "rtow-python-viser"
+version = "0.1.0"
+description = "Ray Tracing in One Weekend — Korean Translation & Adaptation (Python + Viser Edition)"
+requires-python = ">=3.10"
+dependencies = [
+    "viser>=1.0,<2.0",
+    "numpy>=1.26",
+    "pillow>=10.0",
+]

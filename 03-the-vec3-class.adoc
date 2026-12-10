@@ -1,0 +1,211 @@
+[[ch03-the-vec3-class]]
+== vec3 클래스
+
+거의 모든 그래픽스 프로그램에는 기하학적 벡터와 색상을 저장하기 위한 클래스가 존재합니다. 많은 시스템에서는 4차원 벡터(3차원 위치 + 동차 좌표(homogeneous coordinate), 또는 RGB + 알파 투명도 채널)를 사용하지만, 우리의 목적에는 3개의 좌표만으로 충분합니다. 색상, 위치, 방향, 오프셋 등 무엇이든 모두 같은 `Vec3` 클래스를 사용할 것입니다. 어떤 사람들은 위치에서 색상을 빼는 것과 같은 엉뚱한 연산을 컴파일 단계에서 막아 주지 못한다는 이유로 이 방식을 좋아하지 않기도 합니다. 일리 있는 지적이지만, 명백히 잘못된 설계가 아니라면 우리는 언제나 "코드를 더 적게 쓰는" 길을 택할 것입니다. 다만 코드의 가독성과 이해도를 높이기 위해 `Vec3`의 두 가지 별칭(alias)인 `Point3`와 `Color`를 선언해 둡니다. 이 둘은 단순한 별칭이므로 `Point3`를 기대하는 함수에 `Color`를 넘겨도 오류가 나지 않고 `Point3`와 `Color`를 더하는 것도 막지 못하지만, 코드를 읽을 때 의도를 훨씬 명확하게 파악할 수 있게 해 줍니다.
+
+이제 새 모듈 `vec3.py`의 상단부에 `Vec3` 클래스를 정의하고, 하단부에 유용한 벡터 유틸리티 함수들을 정의해 봅시다.
+
+.vec3.py: Vec3 클래스 정의와 벡터 유틸리티 함수
+[source,python]
+----
+from __future__ import annotations
+
+import math
+
+
+class Vec3:
+    __slots__ = ("x", "y", "z")
+
+    def __init__(self, x: float = 0.0, y: float = 0.0, z: float = 0.0) -> None:
+        self.x = float(x)
+        self.y = float(y)
+        self.z = float(z)
+
+    def __neg__(self) -> Vec3:
+        return Vec3(-self.x, -self.y, -self.z)
+
+    def __getitem__(self, i: int) -> float:
+        if i == 0:
+            return self.x
+        if i == 1:
+            return self.y
+        if i == 2:
+            return self.z
+        raise IndexError("Vec3 index out of range")
+
+    def __setitem__(self, i: int, value: float) -> None:
+        if i == 0:
+            self.x = float(value)
+        elif i == 1:
+            self.y = float(value)
+        elif i == 2:
+            self.z = float(value)
+        else:
+            raise IndexError("Vec3 index out of range")
+
+    def __iadd__(self, v: Vec3) -> Vec3:
+        self.x += v.x
+        self.y += v.y
+        self.z += v.z
+        return self
+
+    def __imul__(self, t: float) -> Vec3:
+        self.x *= t
+        self.y *= t
+        self.z *= t
+        return self
+
+    def __itruediv__(self, t: float) -> Vec3:
+        return self.__imul__(1.0 / t)
+
+    def length(self) -> float:
+        return math.sqrt(self.length_squared())
+
+    def length_squared(self) -> float:
+        return self.x * self.x + self.y * self.y + self.z * self.z
+
+    def to_tuple(self) -> tuple[float, float, float]:
+        """Viser 3D API 등에 넘길 (x, y, z) 튜플을 반환합니다."""
+        return (self.x, self.y, self.z)
+
+    # 벡터 연산자 오버로딩
+    def __add__(self, other: Vec3) -> Vec3:
+        return Vec3(self.x + other.x, self.y + other.y, self.z + other.z)
+
+    def __sub__(self, other: Vec3) -> Vec3:
+        return Vec3(self.x - other.x, self.y - other.y, self.z - other.z)
+
+    def __mul__(self, other: Vec3 | float | int) -> Vec3:
+        if isinstance(other, Vec3):
+            return Vec3(self.x * other.x, self.y * other.y, self.z * other.z)
+        return Vec3(self.x * other, self.y * other, self.z * other)
+
+    def __rmul__(self, t: float | int) -> Vec3:
+        return Vec3(t * self.x, t * self.y, t * self.z)
+
+    def __truediv__(self, t: float | int) -> Vec3:
+        return (1.0 / t) * self
+
+    def __str__(self) -> str:
+        return f"{self.x} {self.y} {self.z}"
+
+    def __repr__(self) -> str:
+        return f"Vec3({self.x}, {self.y}, {self.z})"
+
+
+# Point3와 Color는 Vec3의 단순 별칭이지만, 코드에서 기하학적·색상 의미를 명확히 하는 데 유용합니다.
+Point3 = Vec3
+Color = Vec3
+
+
+# 벡터 유틸리티 함수
+
+def dot(u: Vec3, v: Vec3) -> float:
+    return u.x * v.x + u.y * v.y + u.z * v.z
+
+
+def cross(u: Vec3, v: Vec3) -> Vec3:
+    return Vec3(
+        u.y * v.z - u.z * v.y,
+        u.z * v.x - u.x * v.z,
+        u.x * v.y - u.y * v.x,
+    )
+
+
+def unit_vector(v: Vec3) -> Vec3:
+    return v / v.length()
+----
+
+원서(C++)에서는 부동소수점 타입으로 `double`을 사용하지만, 어떤 레이 트레이서는 `float`를 사용하기도 합니다. `double`은 `float`에 비해 정밀도와 표현 범위가 넓지만 메모리를 두 배 차지합니다. 메모리 제약이 큰 환경(예: 하드웨어 셰이더)에서는 이런 크기 차이가 중요할 수 있습니다. 어느 쪽을 선택하든 괜찮으니 취향에 맞게 결정하면 됩니다.
+
+[TIP]
+.Python + Viser 팁: `float` 정밀도와 `__slots__`, `to_tuple()`
+====
+* Python의 기본 `float`는 C의 `double`(64비트 IEEE 754 배정밀도 부동소수점)과 동일하므로 별도로 정밀도를 신경 쓰지 않아도 원서와 같은 정밀도를 얻습니다.
+* `Vec3` 객체는 렌더링 도중 수백만 번 생성되므로 `__slots__ = ("x", "y", "z")`를 선언해 인스턴스 딕셔너리(`__dict__`) 오버헤드를 없애고 메모리 사용량과 속성 접근 속도를 개선했습니다.
+* `to_tuple()` 메서드는 앞으로 `viser`의 3D 장면 API(`add_icosphere`, `add_camera_frustum`, `add_line_segments` 등)에 좌표를 넘길 때 편리하게 쓰입니다.
+====
+
+[[sec-ch03-color-utility]]
+=== 색상 유틸리티 함수
+
+방금 만든 `Vec3` 클래스를 바탕으로 새로운 모듈 `color.py`를 만들고, 단일 픽셀의 `Color` 값을 `[0, 255]` 범위의 RGB 정수 튜플로 변환하는 유틸리티 함수를 정의합시다.
+
+.color.py: 색상 유틸리티 함수
+[source,python]
+----
+from __future__ import annotations
+
+from vec3 import Color
+
+
+def color_to_rgb_u8(pixel_color: Color) -> tuple[int, int, int]:
+    r = pixel_color.x
+    g = pixel_color.y
+    b = pixel_color.z
+
+    # [0, 1] 범위의 색상 성분을 바이트 범위 [0, 255]로 변환합니다.
+    rbyte = int(255.999 * r)
+    gbyte = int(255.999 * g)
+    bbyte = int(255.999 * b)
+
+    return (rbyte, gbyte, bbyte)
+----
+
+이제 `main.py`가 `vec3.py`와 `color.py`를 모두 사용하도록 수정해 봅시다.
+
+.main.py: Color와 color_to_rgb_u8을 사용한 첫 번째 이미지 코드
+[source,python]
+----
+import sys
+import numpy as np
+from PIL import Image
+import viser
+
+from color import color_to_rgb_u8  # 추가
+from vec3 import Color  # 추가
+
+
+def main() -> None:
+    # 이미지 해상도
+    image_width = 256
+    image_height = 256
+
+    framebuffer = np.zeros((image_height, image_width, 3), dtype=np.uint8)
+
+    server = viser.ViserServer(host="0.0.0.0", port=8080)
+    server.scene.set_up_direction("+y")
+    gui_image = server.gui.add_image(
+        image=framebuffer,
+        label="Rendered Image",
+        format="png",
+    )
+    progress = server.gui.add_progress_bar(value=0.0, animated=True)
+
+    # 렌더링
+    for j in range(image_height):
+        print(
+            f"\rScanlines remaining: {image_height - j} ",
+            end="",
+            file=sys.stderr,
+            flush=True,
+        )
+        for i in range(image_width):
+            # 수정: Color 객체와 color_to_rgb_u8() 사용
+            pixel_color = Color(i / (image_width - 1), j / (image_height - 1), 0.0)
+            framebuffer[j, i] = color_to_rgb_u8(pixel_color)
+
+        if (j + 1) % 8 == 0 or j == image_height - 1:
+            gui_image.image = framebuffer.copy()
+            progress.value = (j + 1) / image_height * 100.0
+
+    print("\rDone.                 ", file=sys.stderr)
+    Image.fromarray(framebuffer).save("image.png")
+    server.sleep_forever()
+
+
+if __name__ == "__main__":
+    main()
+----
+
+실행해 보면 <<ch02-output-an-image,2장>>에서 얻었던 것과 완전히 똑같은 그라데이션 이미지가 출력됩니다.

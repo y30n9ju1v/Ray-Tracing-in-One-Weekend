@@ -1,0 +1,480 @@
+[[ch12-positionable-camera]]
+== 이동 가능한 카메라
+
+카메라도 유전체와 마찬가지로 디버깅하기 까다로우므로 항상 점진적으로 개발하는 것이 좋습니다. 먼저 시야각(_field of view_, `fov`)을 조절할 수 있게 해 봅시다. 시야각은 렌더링된 이미지의 한쪽 끝에서 반대쪽 끝까지 이루는 시야의 각도입니다. 우리가 만드는 이미지는 정사각형이 아니므로 수평 시야각과 수직 시야각이 다릅니다. 저자는 항상 수직 시야각을 사용하며, 개인적인 취향으로 각도(degree) 단위로 입력받아 내부에서 라디안(radian)으로 변환하는 방식을 선호합니다.
+
+[[sec-ch12-camera-viewing-geometry]]
+=== 카메라 뷰잉 기하학
+
+먼저 광선은 원점에서 출발해 stem:[z = -1] 평면으로 향하도록 유지하겠습니다. stem:[h]를 그 거리에 대한 비율로 정의하기만 하면 stem:[z = -2] 평면이든 어느 평면이든 상관없습니다. 카메라 설정은 다음과 같습니다.
+
+.그림 18: 카메라 뷰잉 기하학(측면)
+image::https://raytracing.github.io/images/fig-1.18-cam-view-geom.jpg[카메라 뷰잉 기하학,align=center]
+
+이 그림에서 stem:[h = \tan(\frac{\theta}{2})]가 성립합니다. 이제 `Camera` 클래스는 다음과 같이 바뀝니다.
+
+.camera.py: 시야각(vfov)을 조절할 수 있는 Camera 클래스(변경된 부분)
+[source,python]
+----
+# ... (기존 임포트 유지)
+import math  # 추가
+
+from rtweekend import degrees_to_radians  # 수정
+from vec3 import Point3, Vec3
+
+
+class Camera:
+    def __init__(self) -> None:
+        self.aspect_ratio: float = 1.0  # 이미지 너비/높이 비율
+        self.image_width: int = 100  # 렌더링 이미지 가로 픽셀 수
+        self.samples_per_pixel: int = 10  # 픽셀당 무작위 샘플 수
+        self.max_depth: int = 10  # 광선 최대 반사 횟수
+
+        self.vfov: float = 90.0  # 추가: 수직 시야각(도 단위)
+
+        self._image_height: int = 0
+        self._pixel_samples_scale: float = 0.0
+        self._center: Point3 = Point3(0.0, 0.0, 0.0)
+        self._pixel00_loc: Point3 = Point3(0.0, 0.0, 0.0)
+        self._pixel_delta_u: Vec3 = Vec3(0.0, 0.0, 0.0)
+        self._pixel_delta_v: Vec3 = Vec3(0.0, 0.0, 0.0)
+
+    # ... (기존 render 메서드 유지)
+
+    def _initialize(self) -> None:
+        self._image_height = max(1, int(self.image_width / self.aspect_ratio))
+        self._pixel_samples_scale = 1.0 / self.samples_per_pixel
+
+        self._center = Point3(0.0, 0.0, 0.0)
+
+        # 뷰포트 크기 결정
+        focal_length = 1.0
+        # 추가
+        theta = degrees_to_radians(self.vfov)
+        h = math.tan(theta / 2.0)
+        viewport_height = 2.0 * h * focal_length
+        viewport_width = viewport_height * (self.image_width / self._image_height)
+
+        # 뷰포트의 가로(오른쪽) 및 세로(아래쪽) 가장자리 벡터 계산
+        viewport_u = Vec3(viewport_width, 0.0, 0.0)
+        viewport_v = Vec3(0.0, -viewport_height, 0.0)
+
+        # 인접 픽셀 간의 가로·세로 델타 벡터 계산
+        self._pixel_delta_u = viewport_u / self.image_width
+        self._pixel_delta_v = viewport_v / self._image_height
+
+        # 좌측 상단 픽셀 위치 계산
+        viewport_upper_left = (
+            self._center - Vec3(0.0, 0.0, focal_length) - viewport_u / 2.0 - viewport_v / 2.0
+        )
+        self._pixel00_loc = viewport_upper_left + 0.5 * (
+            self._pixel_delta_u + self._pixel_delta_v
+        )
+
+    # ... (기존 _get_ray, _sample_square, _ray_color 메서드 유지)
+----
+
+90° 시야각으로 서로 맞닿아 있는 두 구체의 간단한 장면을 렌더링해 이 변경 사항을 테스트해 봅시다.
+
+.main.py: 광각 카메라를 사용한 장면
+[source,python]
+----
+import math
+
+from camera import Camera
+from hittable_list import HittableList
+from material import Lambertian
+from rtweekend import PI
+from sphere import Sphere
+from vec3 import Color, Point3
+from viewer import ViserViewer
+
+
+def main() -> None:
+    world = HittableList()
+
+    # 추가
+    R = math.cos(PI / 4.0)
+
+    material_left = Lambertian(Color(0.0, 0.0, 1.0))
+    material_right = Lambertian(Color(1.0, 0.0, 0.0))
+
+    world.add(Sphere(Point3(-R, 0.0, -1.0), R, material_left))
+    world.add(Sphere(Point3(R, 0.0, -1.0), R, material_right))
+
+    cam = Camera()
+    cam.aspect_ratio = 16.0 / 9.0
+    cam.image_width = 400
+    cam.samples_per_pixel = 50  # 빠른 실습용 (고화질은 100 이상 권장)
+    cam.max_depth = 50
+
+    cam.vfov = 90.0  # 추가
+
+    image_height = max(1, int(cam.image_width / cam.aspect_ratio))
+    viewer = ViserViewer(cam.image_width, image_height)
+    viewer.sync_spheres(world.objects)
+
+    cam.render(world, viewer=viewer)
+    viewer.sleep_forever()
+
+
+if __name__ == "__main__":
+    main()
+----
+
+다음과 같은 렌더링 결과를 얻습니다.
+
+.이미지 19: 광각 뷰
+image::https://raytracing.github.io/images/img-1.19-wide-view.png[광각 뷰,align=center]
+
+[[sec-ch12-positioning-and-orienting-the-camera]]
+=== 카메라 위치와 방향 지정하기
+
+임의의 시점을 얻기 위해 먼저 필요한 점들에 이름을 붙여 봅시다. 카메라를 배치할 위치를 `lookfrom`, 카메라가 바라볼 지점을 `lookat`이라고 부르겠습니다. (나중에 원한다면 바라보는 지점 대신 바라보는 방향 벡터로 정의할 수도 있습니다.)
+
+또한 카메라의 롤(roll), 즉 옆으로 기우는 정도도 지정할 방법이 필요합니다. 이는 `lookat`과 `lookfrom`을 잇는 축을 중심으로 한 회전입니다. 다르게 생각해 보면 `lookfrom`과 `lookat`을 고정한 채로도 코를 축으로 고개를 좌우로 기울일 수 있습니다. 따라서 카메라의 "위쪽(up)" 벡터를 지정할 방법이 필요합니다.
+
+.그림 19: 카메라 시선 방향
+image::https://raytracing.github.io/images/fig-1.19-cam-view-dir.jpg[카메라 시선 방향,align=center]
+
+시선 방향과 평행하지만 않다면 어떤 위쪽 벡터든 지정할 수 있습니다. 이 위쪽 벡터를 시선 방향에 직교하는 평면에 투영하면 카메라 기준의 위쪽 벡터를 얻습니다. 여기서는 흔히 쓰이는 관례에 따라 이를 "뷰 업(view up, `vup`)" 벡터라고 부르겠습니다. 외적과 정규화를 몇 번 거치면 카메라의 방향을 완벽하게 기술하는 정규직교 기저(orthonormal basis) stem:[(u, v, w)]를 얻게 됩니다. stem:[u]는 카메라 오른쪽을 가리키는 단위 벡터, stem:[v]는 카메라 위쪽을 가리키는 단위 벡터, stem:[w]는 시선 방향의 반대쪽을 가리키는 단위 벡터(오른손 좌표계를 사용하기 때문)이며, 카메라 중심이 원점이 됩니다.
+
+.그림 20: 카메라 뷰 업 방향
+image::https://raytracing.github.io/images/fig-1.20-cam-view-up.jpg[카메라 뷰 업 방향,align=center]
+
+이전에 고정 카메라가 stem:[-Z] 방향을 바라보았던 것처럼, 이제 임의 시점 카메라는 stem:[-w] 방향을 바라봅니다. `vup`으로 반드시 월드 상향 벡터 stem:[(0, 1, 0)]을 써야 하는 것은 아니지만, 그렇게 지정하면 편리하고 일부러 기발한 카메라 각도를 실험하기 전까지는 카메라의 수평을 자연스럽게 유지해 줍니다.
+
+.camera.py: 위치와 방향을 지정할 수 있는 Camera 클래스(변경된 부분)
+[source,python]
+----
+# ... (기존 임포트 유지)
+import math
+
+from rtweekend import degrees_to_radians
+from vec3 import Point3, Vec3, cross, unit_vector  # 수정
+
+
+class Camera:
+    def __init__(self) -> None:
+        self.aspect_ratio: float = 1.0  # 이미지 너비/높이 비율
+        self.image_width: int = 100  # 렌더링 이미지 가로 픽셀 수
+        self.samples_per_pixel: int = 10  # 픽셀당 무작위 샘플 수
+        self.max_depth: int = 10  # 광선 최대 반사 횟수
+
+        self.vfov: float = 90.0  # 수직 시야각(도 단위)
+        self.lookfrom: Point3 = Point3(0.0, 0.0, 0.0)  # 추가: 카메라 위치
+        self.lookat: Point3 = Point3(0.0, 0.0, -1.0)  # 추가: 카메라가 바라보는 지점
+        self.vup: Vec3 = Vec3(0.0, 1.0, 0.0)  # 추가: 카메라 기준 "위쪽" 방향
+
+        self._image_height: int = 0
+        self._pixel_samples_scale: float = 0.0
+        self._center: Point3 = Point3(0.0, 0.0, 0.0)
+        self._pixel00_loc: Point3 = Point3(0.0, 0.0, 0.0)
+        self._pixel_delta_u: Vec3 = Vec3(0.0, 0.0, 0.0)
+        self._pixel_delta_v: Vec3 = Vec3(0.0, 0.0, 0.0)
+        self._u: Vec3 = Vec3(0.0, 0.0, 0.0)  # 추가: 카메라 좌표계 기저 벡터
+        self._v: Vec3 = Vec3(0.0, 0.0, 0.0)
+        self._w: Vec3 = Vec3(0.0, 0.0, 0.0)
+
+    def render(
+        self,
+        world: Hittable,
+        viewer: ViserViewer | None = None,
+    ) -> np.ndarray:
+        self._initialize()
+        if viewer is not None:  # 추가: 3D 뷰포트의 카메라 절두체 동기화
+            viewer.sync_camera(
+                self.lookfrom, self._u, self._v, self._w, self.vfov
+            )
+        ...  # 기존 렌더링 루프 유지
+
+    def _initialize(self) -> None:
+        self._image_height = max(1, int(self.image_width / self.aspect_ratio))
+        self._pixel_samples_scale = 1.0 / self.samples_per_pixel
+
+        self._center = self.lookfrom  # 수정
+
+        # 뷰포트 크기 결정
+        focal_length = (self.lookfrom - self.lookat).length()  # 수정
+        theta = degrees_to_radians(self.vfov)
+        h = math.tan(theta / 2.0)
+        viewport_height = 2.0 * h * focal_length
+        viewport_width = viewport_height * (self.image_width / self._image_height)
+
+        # 추가: 카메라 좌표계의 단위 기저 벡터 u, v, w 계산
+        self._w = unit_vector(self.lookfrom - self.lookat)
+        self._u = unit_vector(cross(self.vup, self._w))
+        self._v = cross(self._w, self._u)
+
+        # 수정: 뷰포트 가로 및 세로 가장자리 벡터 계산
+        viewport_u = viewport_width * self._u  # 뷰포트 가로 가장자리 벡터
+        viewport_v = viewport_height * (-self._v)  # 뷰포트 세로(아래쪽) 가장자리 벡터
+
+        # 인접 픽셀 간의 가로·세로 델타 벡터 계산
+        self._pixel_delta_u = viewport_u / self.image_width
+        self._pixel_delta_v = viewport_v / self._image_height
+
+        # 수정: 좌측 상단 픽셀 위치 계산
+        viewport_upper_left = (
+            self._center - (focal_length * self._w) - viewport_u / 2.0 - viewport_v / 2.0
+        )
+        self._pixel00_loc = viewport_upper_left + 0.5 * (
+            self._pixel_delta_u + self._pixel_delta_v
+        )
+
+    # ... (기존 _get_ray, _sample_square, _ray_color 메서드 유지)
+----
+
+지금까지의 모든 변경 사항과 `viewer.sync_camera()` 호출을 반영한 12장 기준의 완전한 `camera.py`는 다음과 같습니다.
+
+.camera.py: 12장 기준 전체 Camera 클래스
+[source,python]
+----
+from __future__ import annotations
+
+import math
+import sys
+from typing import TYPE_CHECKING
+
+import numpy as np
+
+from color import color_to_rgb_u8
+from hittable import Hittable
+from interval import Interval
+from ray import Ray
+from rtweekend import INFINITY, degrees_to_radians, random_double
+from vec3 import Color, Point3, Vec3, cross, unit_vector
+
+if TYPE_CHECKING:
+    from viewer import ViserViewer
+
+
+class Camera:
+    def __init__(self) -> None:
+        self.aspect_ratio: float = 1.0  # 이미지 너비/높이 비율
+        self.image_width: int = 100  # 렌더링 이미지 가로 픽셀 수
+        self.samples_per_pixel: int = 10  # 픽셀당 무작위 샘플 수
+        self.max_depth: int = 10  # 광선 최대 반사 횟수
+
+        self.vfov: float = 90.0  # 수직 시야각(도 단위)
+        self.lookfrom: Point3 = Point3(0.0, 0.0, 0.0)  # 카메라 위치
+        self.lookat: Point3 = Point3(0.0, 0.0, -1.0)  # 카메라가 바라보는 지점
+        self.vup: Vec3 = Vec3(0.0, 1.0, 0.0)  # 카메라 기준 "위쪽" 방향
+
+        self._image_height: int = 0
+        self._pixel_samples_scale: float = 0.0
+        self._center: Point3 = Point3(0.0, 0.0, 0.0)
+        self._pixel00_loc: Point3 = Point3(0.0, 0.0, 0.0)
+        self._pixel_delta_u: Vec3 = Vec3(0.0, 0.0, 0.0)
+        self._pixel_delta_v: Vec3 = Vec3(0.0, 0.0, 0.0)
+        self._u: Vec3 = Vec3(0.0, 0.0, 0.0)  # 카메라 좌표계 기저 벡터
+        self._v: Vec3 = Vec3(0.0, 0.0, 0.0)
+        self._w: Vec3 = Vec3(0.0, 0.0, 0.0)
+
+    def render(
+        self,
+        world: Hittable,
+        viewer: ViserViewer | None = None,
+    ) -> np.ndarray:
+        self._initialize()
+        if viewer is not None:
+            viewer.sync_camera(
+                self.lookfrom, self._u, self._v, self._w, self.vfov
+            )
+
+        framebuffer = (
+            viewer.framebuffer
+            if viewer is not None
+            else np.zeros((self._image_height, self.image_width, 3), dtype=np.uint8)
+        )
+
+        for j in range(self._image_height):
+            print(
+                f"\r남은 스캔라인: {self._image_height - j} ",
+                end="",
+                file=sys.stderr,
+                flush=True,
+            )
+            for i in range(self.image_width):
+                pixel_color = Color(0.0, 0.0, 0.0)
+                for _ in range(self.samples_per_pixel):
+                    r = self._get_ray(i, j)
+                    pixel_color += self._ray_color(r, self.max_depth, world)
+
+                rgb = color_to_rgb_u8(self._pixel_samples_scale * pixel_color)
+                if viewer is not None:
+                    viewer.set_pixel(i, j, rgb)
+                else:
+                    framebuffer[j, i] = rgb
+
+            # 8스캔라인마다(그리고 마지막 줄에서) viser 화면과 진행률 갱신
+            if viewer is not None and (
+                (j + 1) % 8 == 0 or j == self._image_height - 1
+            ):
+                viewer.update((j + 1) / self._image_height * 100.0)
+
+        print("\r완료.                      ", file=sys.stderr)
+        return framebuffer
+
+    def _initialize(self) -> None:
+        self._image_height = max(1, int(self.image_width / self.aspect_ratio))
+        self._pixel_samples_scale = 1.0 / self.samples_per_pixel
+
+        self._center = self.lookfrom
+
+        # 뷰포트 크기 결정
+        focal_length = (self.lookfrom - self.lookat).length()
+        theta = degrees_to_radians(self.vfov)
+        h = math.tan(theta / 2.0)
+        viewport_height = 2.0 * h * focal_length
+        viewport_width = viewport_height * (self.image_width / self._image_height)
+
+        # 카메라 좌표계의 단위 기저 벡터 u, v, w 계산
+        self._w = unit_vector(self.lookfrom - self.lookat)
+        self._u = unit_vector(cross(self.vup, self._w))
+        self._v = cross(self._w, self._u)
+
+        # 뷰포트 가로 및 세로 가장자리 벡터 계산
+        viewport_u = viewport_width * self._u
+        viewport_v = viewport_height * (-self._v)
+
+        # 인접 픽셀 간의 가로·세로 델타 벡터 계산
+        self._pixel_delta_u = viewport_u / self.image_width
+        self._pixel_delta_v = viewport_v / self._image_height
+
+        # 좌측 상단 픽셀 위치 계산
+        viewport_upper_left = (
+            self._center - (focal_length * self._w) - viewport_u / 2.0 - viewport_v / 2.0
+        )
+        self._pixel00_loc = viewport_upper_left + 0.5 * (
+            self._pixel_delta_u + self._pixel_delta_v
+        )
+
+    def _get_ray(self, i: int, j: int) -> Ray:
+        # 카메라 원점에서 출발해 픽셀 (i, j) 주변의 무작위 샘플 지점을 향하는 광선 생성
+        offset = self._sample_square()
+        pixel_sample = (
+            self._pixel00_loc
+            + ((i + offset.x) * self._pixel_delta_u)
+            + ((j + offset.y) * self._pixel_delta_v)
+        )
+
+        ray_origin = self._center
+        ray_direction = pixel_sample - ray_origin
+
+        return Ray(ray_origin, ray_direction)
+
+    def _sample_square(self) -> Vec3:
+        # [-0.5, -0.5] ~ [+0.5, +0.5] 단위 정사각형 내부의 무작위 점으로 향하는 벡터 반환
+        return Vec3(random_double() - 0.5, random_double() - 0.5, 0.0)
+
+    def _ray_color(self, r: Ray, depth: int, world: Hittable) -> Color:
+        # 광선 반사 횟수 한도를 초과하면 더 이상 빛을 수집하지 않습니다.
+        if depth <= 0:
+            return Color(0.0, 0.0, 0.0)
+
+        if (rec := world.hit(r, Interval(0.001, INFINITY))) is not None:
+            if rec.mat is not None and (result := rec.mat.scatter(r, rec)) is not None:
+                attenuation, scattered = result
+                return attenuation * self._ray_color(scattered, depth - 1, world)
+            return Color(0.0, 0.0, 0.0)
+
+        unit_direction = unit_vector(r.direction)
+        a = 0.5 * (unit_direction.y + 1.0)
+        return (1.0 - a) * Color(1.0, 1.0, 1.0) + a * Color(0.5, 0.7, 1.0)
+----
+
+이제 이전 장면으로 돌아가 새로운 시점을 적용해 봅시다.
+
+.main.py: 다른 시점을 적용한 장면
+[source,python]
+----
+from camera import Camera
+from hittable_list import HittableList
+from material import Dielectric, Lambertian, Metal
+from sphere import Sphere
+from vec3 import Color, Point3, Vec3
+from viewer import ViserViewer
+
+
+def main() -> None:
+    world = HittableList()
+
+    # 추가: 이전 챕터의 속이 빈 유리 구체 장면 복원
+    material_ground = Lambertian(Color(0.8, 0.8, 0.0))
+    material_center = Lambertian(Color(0.1, 0.2, 0.5))
+    material_left = Dielectric(1.50)
+    material_bubble = Dielectric(1.00 / 1.50)
+    material_right = Metal(Color(0.8, 0.6, 0.2), 1.0)
+
+    world.add(Sphere(Point3(0.0, -100.5, -1.0), 100.0, material_ground))
+    world.add(Sphere(Point3(0.0, 0.0, -1.2), 0.5, material_center))
+    world.add(Sphere(Point3(-1.0, 0.0, -1.0), 0.5, material_left))
+    world.add(Sphere(Point3(-1.0, 0.0, -1.0), 0.4, material_bubble))
+    world.add(Sphere(Point3(1.0, 0.0, -1.0), 0.5, material_right))
+
+    cam = Camera()
+    cam.aspect_ratio = 16.0 / 9.0
+    cam.image_width = 400
+    cam.samples_per_pixel = 50  # 빠른 실습용 (고화질은 100 이상 권장)
+    cam.max_depth = 50
+
+    cam.vfov = 90.0
+    cam.lookfrom = Point3(-2.0, 2.0, 1.0)  # 추가
+    cam.lookat = Point3(0.0, 0.0, -1.0)  # 추가
+    cam.vup = Vec3(0.0, 1.0, 0.0)  # 추가
+
+    image_height = max(1, int(cam.image_width / cam.aspect_ratio))
+    viewer = ViserViewer(cam.image_width, image_height)
+    viewer.sync_spheres(world.objects)
+
+    cam.render(world, viewer=viewer)
+    viewer.sleep_forever()
+
+
+if __name__ == "__main__":
+    main()
+----
+
+실행하면 다음과 같은 이미지를 얻습니다.
+
+.이미지 20: 멀리서 바라본 뷰
+image::https://raytracing.github.io/images/img-1.20-view-distant.png[멀리서 바라본 뷰,align=center]
+
+시야각도 변경해 볼 수 있습니다.
+
+.main.py: 시야각 변경
+[source,python]
+----
+cam.vfov = 20.0  # 수정
+----
+
+실행하면 다음과 같이 확대된 뷰를 얻습니다.
+
+.이미지 21: 확대(줌 인) 뷰
+image::https://raytracing.github.io/images/img-1.21-view-zoom.png[확대 뷰,align=center]
+
+[TIP]
+.Python + Viser 팁: 3D 카메라 절두체 동기화와 실시간 시야각 슬라이더
+====
+`Camera._initialize()`에서 계산한 기저 벡터 `(u, v, w)`를 `viewer.sync_camera()`에 전달하면 3D 뷰포트에 카메라 절두체(camera frustum)와 렌더링 이미지가 정확히 배치됩니다. 이때 `viser` 카메라는 OpenCV 좌표 규약(`+X` 오른쪽, `+Y` 아래, `+Z` 앞)을 따르므로, RTOW 좌표계(`+X=u`, `+Y=v`, `-Z=-w`)에서 회전 행렬을 `R = np.column_stack([u.to_tuple(), (-v).to_tuple(), (-w).to_tuple()])`로 구성해 `viser.transforms.SO3.from_matrix(R).wxyz` 쿼터니언으로 변환합니다.
+
+또한 `viser` GUI 슬라이더와 버튼을 붙이면 코드를 수정하지 않고 브라우저에서 바로 `vfov`를 바꿔 재렌더링할 수 있습니다.
+
+[source,python]
+----
+with viewer.server.gui.add_folder("Camera Settings"):
+    vfov_slider = viewer.server.gui.add_slider(
+        "Vertical FOV", min=10.0, max=120.0, step=1.0, initial_value=cam.vfov
+    )
+    rerender_btn = viewer.server.gui.add_button("Re-render")
+
+
+@rerender_btn.on_click
+def _(_) -> None:
+    cam.vfov = float(vfov_slider.value)
+    cam.render(world, viewer=viewer)
+----
+
+`cam.render(world, viewer=viewer)` 내부에서 `_initialize()` 직후 `viewer.sync_camera(self.lookfrom, self._u, self._v, self._w, self.vfov)`를 호출해 두면 슬라이더를 바꿀 때마다 3D 뷰포트의 카메라 절두체도 함께 갱신됩니다.
+====

@@ -1,0 +1,374 @@
+[[ch07-moving-camera-into-class]]
+== 카메라 코드를 별도 클래스로 분리하기
+
+다음 단계로 넘어가기 전에, 지금까지 `main.py`에 흩어져 있던 카메라와 장면 렌더링 코드를 하나의 새로운 `Camera` 클래스로 통합하기에 좋은 시점입니다. `Camera` 클래스는 다음 두 가지 중요한 책임을 맡습니다.
+
+. 월드(장면)로 발사할 광선을 생성하고 전송합니다.
+. 이 광선들의 추적 결과를 모아 렌더링된 이미지를 구성합니다.
+
+이번 리팩터링에서는 메인 프로그램에 있던 `ray_color()` 함수와 이미지 설정, 카메라 설정, 렌더링 루프 영역을 모두 모아 `Camera` 클래스 안으로 옮깁니다. 새로운 `Camera` 클래스는 공개 메서드 `render()`와 내부 초기화 메서드 `_initialize()`, 그리고 비공개 도우미 메서드 `_ray_color()`(다음 장에서는 `_get_ray()`도 추가됩니다)로 구성됩니다.
+
+궁극적으로 카메라는 생각할 수 있는 가장 단순한 사용 패턴을 따르도록 설계합니다. 인자 없이 기본값으로 `Camera()` 인스턴스를 생성한 뒤, 호출 측 코드가 필요한 공개 속성만 단순 대입으로 수정하고, 마지막에 초기화 과정을 거쳐 렌더링을 수행합니다. 생성자에 수십 개의 매개변수를 나열하거나 수많은 setter 메서드를 정의해 호출하는 방식 대신, 호출 측 코드가 실제로 관심을 두는 설정만 명시적으로 바꿀 수 있게 하기 위함입니다. 또한 호출 측에서 직접 초기화 메서드를 부르게 하는 대신, `render()`가 시작될 때 카메라가 내부적으로 `_initialize()`를 자동 호출하도록 구성하겠습니다.
+
+즉, `main()`에서 카메라 객체를 생성하고 원하는 값을 설정한 다음 `render()` 메서드를 호출하면, `render()`가 카메라를 초기화하고 렌더링 루프를 실행합니다.
+
+먼저 새 `Camera` 클래스의 뼈대를 살펴봅시다.
+
+.camera.py: Camera 클래스의 기본 뼈대
+[source,python]
+----
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
+import numpy as np
+
+from hittable import Hittable
+from ray import Ray
+from vec3 import Color
+
+if TYPE_CHECKING:
+    from viewer import ViserViewer
+
+
+class Camera:
+    # 공개 카메라 매개변수 위치
+
+    def render(
+        self,
+        world: Hittable,
+        viewer: ViserViewer | None = None,
+    ) -> np.ndarray:
+        ...
+
+    # 비공개 카메라 내부 상태 및 도우미 메서드 위치
+
+    def _initialize(self) -> None:
+        ...
+
+    def _ray_color(self, r: Ray, world: Hittable) -> Color:
+        ...
+----
+
+먼저 `main.py`에 있던 `ray_color()` 함수를 `Camera._ray_color()` 메서드로 옮겨 채워 넣습니다.
+
+.camera.py: Camera._ray_color() 메서드
+[source,python]
+----
+from __future__ import annotations
+
+from hittable import Hittable
+from interval import Interval
+from ray import Ray
+from rtweekend import INFINITY
+from vec3 import Color, unit_vector
+
+
+class Camera:
+    ...
+
+    def _ray_color(self, r: Ray, world: Hittable) -> Color:
+        # 추가: main.py의 ray_color()를 메서드로 이동
+        if (rec := world.hit(r, Interval(0.0, INFINITY))) is not None:
+            return 0.5 * (rec.normal + Color(1, 1, 1))
+
+        unit_direction = unit_vector(r.direction)
+        a = 0.5 * (unit_direction.y + 1.0)
+        return (1.0 - a) * Color(1.0, 1.0, 1.0) + a * Color(0.5, 0.7, 1.0)
+----
+
+이제 `main()` 함수에 있던 거의 모든 코드를 새 `Camera` 클래스로 옮깁니다. `main()` 함수에 남는 것은 월드를 구성하고 카메라를 실행하는 코드뿐입니다. 이전 코드를 모두 옮겨 완성한 `Camera` 클래스는 다음과 같습니다.
+
+.camera.py: 완성된 Camera 클래스
+[source,python]
+----
+from __future__ import annotations
+
+import sys
+from typing import TYPE_CHECKING
+
+import numpy as np
+
+from color import color_to_rgb_u8
+from hittable import Hittable
+from interval import Interval
+from ray import Ray
+from rtweekend import INFINITY
+from vec3 import Color, Point3, Vec3, unit_vector
+
+if TYPE_CHECKING:
+    from viewer import ViserViewer
+
+
+class Camera:
+    def __init__(self) -> None:
+        # 공개 카메라 매개변수
+        self.aspect_ratio: float = 1.0  # 이미지 가로/세로 종횡비
+        self.image_width: int = 100     # 렌더링 이미지의 가로 픽셀 수
+
+        # 비공개 카메라 내부 변수 (_initialize()에서 계산)
+        self._image_height: int = 1        # 렌더링 이미지의 세로 픽셀 수
+        self._center: Point3 = Point3()    # 카메라 중심 위치
+        self._pixel00_loc: Point3 = Point3()   # (0, 0) 픽셀 중심 위치
+        self._pixel_delta_u: Vec3 = Vec3()     # 오른쪽 인접 픽셀로의 오프셋
+        self._pixel_delta_v: Vec3 = Vec3()     # 아래쪽 인접 픽셀로의 오프셋
+
+    def render(
+        self,
+        world: Hittable,
+        viewer: ViserViewer | None = None,
+    ) -> np.ndarray:
+        self._initialize()
+
+        framebuffer = (
+            viewer.framebuffer
+            if viewer is not None
+            else np.zeros((self._image_height, self.image_width, 3), dtype=np.uint8)
+        )
+
+        for j in range(self._image_height):
+            print(
+                f"\r남은 스캔라인: {self._image_height - j} ",
+                end="",
+                file=sys.stderr,
+                flush=True,
+            )
+            for i in range(self.image_width):
+                pixel_center = (
+                    self._pixel00_loc
+                    + (i * self._pixel_delta_u)
+                    + (j * self._pixel_delta_v)
+                )
+                ray_direction = pixel_center - self._center
+                r = Ray(self._center, ray_direction)
+
+                pixel_color = self._ray_color(r, world)
+                rgb = color_to_rgb_u8(pixel_color)
+                if viewer is not None:
+                    viewer.set_pixel(i, j, rgb)
+                else:
+                    framebuffer[j, i] = rgb
+
+            # 8스캔라인마다(그리고 마지막 줄에서) viser 화면과 진행률 갱신
+            if viewer is not None and (
+                (j + 1) % 8 == 0 or j == self._image_height - 1
+            ):
+                viewer.update((j + 1) / self._image_height * 100.0)
+
+        print("\r완료.                      ", file=sys.stderr)
+        return framebuffer
+
+    def _initialize(self) -> None:
+        self._image_height = int(self.image_width / self.aspect_ratio)
+        self._image_height = max(1, self._image_height)
+
+        self._center = Point3(0, 0, 0)
+
+        # 뷰포트 크기 결정
+        focal_length = 1.0
+        viewport_height = 2.0
+        viewport_width = viewport_height * (self.image_width / self._image_height)
+
+        # 뷰포트 가로/세로 가장자리 벡터 계산
+        viewport_u = Vec3(viewport_width, 0, 0)
+        viewport_v = Vec3(0, -viewport_height, 0)
+
+        # 픽셀 간 가로/세로 간격 벡터 계산
+        self._pixel_delta_u = viewport_u / self.image_width
+        self._pixel_delta_v = viewport_v / self._image_height
+
+        # 좌상단 첫 번째 픽셀 중심 위치 계산
+        viewport_upper_left = (
+            self._center
+            - Vec3(0, 0, focal_length)
+            - viewport_u / 2
+            - viewport_v / 2
+        )
+        self._pixel00_loc = viewport_upper_left + 0.5 * (
+            self._pixel_delta_u + self._pixel_delta_v
+        )
+
+    def _ray_color(self, r: Ray, world: Hittable) -> Color:
+        if (rec := world.hit(r, Interval(0.0, INFINITY))) is not None:
+            return 0.5 * (rec.normal + Color(1, 1, 1))
+
+        unit_direction = unit_vector(r.direction)
+        a = 0.5 * (unit_direction.y + 1.0)
+        return (1.0 - a) * Color(1.0, 1.0, 1.0) + a * Color(0.5, 0.7, 1.0)
+----
+
+[TIP]
+.Python + Viser 팁: 표준 `ViserViewer` 헬퍼 모듈 분리하기
+====
+카메라 코드를 별도 클래스로 깔끔하게 분리한 것처럼, `viser` 서버 초기화·2D 점진적 렌더링·진행률 표시줄·3D 구체 및 카메라 절두체(camera frustum) 시각화 코드도 `viewer.py`의 `ViserViewer` 클래스로 분리해 두면 앞으로의 모든 장에서 재사용할 수 있습니다. `Camera.render(world, viewer=viewer)`에 `viewer`를 넘기면 8스캔라인마다 브라우저 화면이 점진적으로 갱신되고, `viewer=None`으로 호출하면 순수 NumPy 프레임버퍼만 반환해 헤드리스(headless) 배치 렌더링에도 그대로 활용할 수 있습니다.
+====
+
+.viewer.py: 실시간 2D 렌더링과 3D 장면 시각화를 담당하는 ViserViewer 헬퍼
+[source,python]
+----
+from __future__ import annotations
+
+import math
+from pathlib import Path
+from typing import Iterable
+
+import numpy as np
+from PIL import Image
+import viser
+import viser.transforms as tf
+
+from sphere import Sphere
+from vec3 import Point3, Vec3
+
+
+class ViserViewer:
+    """레이 트레이싱 결과를 실시간 2D 이미지와 3D 장면으로 시각화하는 헬퍼."""
+
+    def __init__(
+        self,
+        image_width: int,
+        image_height: int,
+        port: int = 8080,
+        title: str = "Rendered Image",
+    ) -> None:
+        self.image_width = image_width
+        self.image_height = image_height
+        self.framebuffer = np.zeros((image_height, image_width, 3), dtype=np.uint8)
+
+        self.server = viser.ViserServer(host="0.0.0.0", port=port)
+        self.server.scene.set_up_direction("+y")
+
+        self.gui_image = self.server.gui.add_image(
+            image=self.framebuffer,
+            label=title,
+            format="png",
+        )
+        self.progress = self.server.gui.add_progress_bar(value=0.0, animated=True)
+        self.frustum: viser.CameraFrustumHandle | None = None
+
+    def set_pixel(self, i: int, j: int, rgb: tuple[int, int, int]) -> None:
+        self.framebuffer[j, i] = rgb
+
+    def update(self, progress_pct: float) -> None:
+        img = self.framebuffer.copy()
+        self.gui_image.image = img
+        self.progress.value = progress_pct
+        if self.frustum is not None:
+            self.frustum.image = img
+
+    def sync_spheres(self, spheres: Iterable[Sphere]) -> None:
+        for idx, obj in enumerate(spheres):
+            color = (180, 180, 180)
+            mat = getattr(obj, "mat", None)
+            if mat is not None and hasattr(mat, "albedo"):
+                a = mat.albedo
+                color = (int(a.x * 255), int(a.y * 255), int(a.z * 255))
+            self.server.scene.add_icosphere(
+                name=f"/world/sphere_{idx}",
+                radius=obj.radius,
+                color=color,
+                position=obj.center.to_tuple(),
+                subdivisions=3,
+            )
+
+    def sync_camera(
+        self,
+        lookfrom: Point3,
+        u: Vec3,
+        v: Vec3,
+        w: Vec3,
+        vfov_deg: float,
+        scale: float = 0.5,
+    ) -> None:
+        # RTOW (+X=u, +Y=v, -Z=-w) -> OpenCV (+X=u, +Y=-v, +Z=-w)
+        rot = np.column_stack([u.to_tuple(), (-v).to_tuple(), (-w).to_tuple()])
+        wxyz = tuple(float(x) for x in tf.SO3.from_matrix(rot).wxyz)
+        self.frustum = self.server.scene.add_camera_frustum(
+            name="/camera/frustum",
+            fov=math.radians(vfov_deg),
+            aspect=self.image_width / self.image_height,
+            scale=scale,
+            thickness=0.02,
+            thickness_units="world",
+            color=(40, 140, 255),
+            image=self.framebuffer,
+            position=lookfrom.to_tuple(),
+            wxyz=wxyz,
+        )
+
+    def add_debug_rays(
+        self,
+        segments: list[tuple[Point3, Point3]],
+        color: tuple[int, int, int] = (255, 200, 40),
+        name: str = "/debug/rays",
+    ) -> None:
+        if not segments:
+            return
+        points = np.array(
+            [[s.to_tuple(), e.to_tuple()] for s, e in segments],
+            dtype=np.float32,
+        )
+        colors = np.full_like(points, fill_value=color, dtype=np.uint8)
+        self.server.scene.add_line_segments(
+            name=name,
+            points=points,
+            colors=colors,
+            thickness=0.01,
+            thickness_units="world",
+        )
+
+    def save_png(self, path: str | Path) -> None:
+        Image.fromarray(self.framebuffer).save(path)
+
+    def sleep_forever(self) -> None:
+        self.server.sleep_forever()
+----
+
+이제 훨씬 간결해진 `main.py`를 확인해 봅시다.
+
+.main.py: 새 Camera 클래스를 사용하는 간결한 메인 프로그램
+[source,python]
+----
+from __future__ import annotations
+
+from camera import Camera  # 추가
+from hittable_list import HittableList
+from sphere import Sphere
+from vec3 import Point3, Vec3
+from viewer import ViserViewer  # 추가
+
+
+def main() -> None:
+    # 월드 구성
+    world = HittableList()
+    world.add(Sphere(Point3(0, 0, -1), 0.5))
+    world.add(Sphere(Point3(0, -100.5, -1), 100.0))
+
+    # 카메라 설정
+    cam = Camera()
+    cam.aspect_ratio = 16.0 / 9.0
+    cam.image_width = 400
+
+    # viser 뷰어 준비 및 3D 장면 동기화
+    image_height = max(1, int(cam.image_width / cam.aspect_ratio))
+    viewer = ViserViewer(cam.image_width, image_height)
+    viewer.sync_spheres(obj for obj in world.objects if isinstance(obj, Sphere))
+    viewer.sync_camera(
+        lookfrom=Point3(0, 0, 0),
+        u=Vec3(1, 0, 0),
+        v=Vec3(0, 1, 0),
+        w=Vec3(0, 0, 1),
+        vfov_deg=90.0,
+    )
+
+    # 렌더링 실행
+    cam.render(world, viewer=viewer)
+    viewer.save_png("output.png")
+    viewer.sleep_forever()
+
+
+if __name__ == "__main__":
+    main()
+----
+
+새롭게 리팩터링한 프로그램을 실행하면 이전과 동일한 렌더링 이미지를 얻을 수 있습니다.

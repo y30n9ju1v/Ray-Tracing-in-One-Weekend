@@ -1,0 +1,13 @@
+# Intermediate source extraction artifacts
+.source/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+*.egg-info/
+
+# Rendered outputs & OS files
+index.html
+*.png
+.DS_Store

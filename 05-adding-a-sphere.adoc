@@ -1,0 +1,182 @@
+[[ch05-adding-a-sphere]]
+== 구체 추가하기
+
+이제 우리 레이 트레이서에 첫 번째 3차원 물체를 추가해 봅시다. 레이 트레이서에서 구체(sphere)를 자주 사용하는 이유는 광선이 구체와 부딪히는지 계산하는 식이 비교적 매우 간단하기 때문입니다.
+
+[[sec-ch05-ray-sphere-intersection]]
+=== 광선-구체 교차 판정
+
+원점을 중심으로 하고 반지름이 stem:[r]인 구체의 방정식은 다음과 같은 중요한 수학식입니다.
+
+[stem]
+++++
+x^2 + y^2 + z^2 = r^2
+++++
+
+이 식은 어떤 점 stem:[(x, y, z)]가 구체의 _표면 위_에 있다면 stem:[x^2 + y^2 + z^2 = r^2]을 만족한다는 뜻으로 이해할 수 있습니다. 만약 점 stem:[(x, y, z)]가 구체 _안쪽_에 있다면 stem:[x^2 + y^2 + z^2 < r^2]이고, 구체 _바깥쪽_에 있다면 stem:[x^2 + y^2 + z^2 > r^2]입니다.
+
+구체의 중심을 원점이 아니라 임의의 점 stem:[(C_x, C_y, C_z)]로 옮기면 식이 조금 덜 깔끔해집니다.
+
+[stem]
+++++
+(C_x - x)^2 + (C_y - y)^2 + (C_z - z)^2 = r^2
+++++
+
+컴퓨터 그래픽스에서는 stem:[x, y, z] 성분을 일일이 다루는 대신 `Vec3` 클래스로 간결하게 표현할 수 있도록 거의 항상 공식을 벡터 형태로 바꿉니다. 점 stem:[\mathbf{P} = (x, y, z)]에서 구체 중심 stem:[\mathbf{C} = (C_x, C_y, C_z)]로 향하는 벡터는 stem:[(\mathbf{C} - \mathbf{P})]입니다.
+
+내적(dot product)의 정의를 이용하면 다음과 같습니다.
+
+[stem]
+++++
+(\mathbf{C} - \mathbf{P}) \cdot (\mathbf{C} - \mathbf{P})
+= (C_x - x)^2 + (C_y - y)^2 + (C_z - z)^2
+++++
+
+따라서 구체의 방정식을 벡터 형태로 다시 쓰면 다음과 같이 매우 깔끔해집니다.
+
+[stem]
+++++
+(\mathbf{C} - \mathbf{P}) \cdot (\mathbf{C} - \mathbf{P}) = r^2
+++++
+
+이 식은 "이 방정식을 만족하는 모든 점 stem:[\mathbf{P}]는 구체 위에 있다"라고 읽을 수 있습니다. 우리가 알고 싶은 것은 광선 stem:[\mathbf{P}(t) = \mathbf{Q} + t\mathbf{d}]가 이 구체와 어디선가 부딪히는지 여부입니다. 만약 광선이 구체와 부딪힌다면, stem:[\mathbf{P}(t)]가 구체 방정식을 만족하게 만드는 어떤 stem:[t] 값이 존재할 것입니다. 즉, 다음 식이 성립하는 stem:[t]를 찾는 문제입니다.
+
+[stem]
+++++
+(\mathbf{C} - \mathbf{P}(t)) \cdot (\mathbf{C} - \mathbf{P}(t)) = r^2
+++++
+
+여기서 stem:[\mathbf{P}(t)]를 원래의 전개식으로 치환하면 다음과 같습니다.
+
+[stem]
+++++
+(\mathbf{C} - (\mathbf{Q} + t\mathbf{d})) \cdot (\mathbf{C} - (\mathbf{Q} + t\mathbf{d})) = r^2
+++++
+
+왼쪽에 항이 세 개, 오른쪽에도 항이 세 개 있으므로 내적을 무작정 전부 전개하면 항이 아홉 개나 생깁니다. 물론 다 전개해도 되지만 굳이 그렇게 고생할 필요는 없습니다. 우리가 구하려는 미지수는 stem:[t]이므로, stem:[t]가 포함된 항과 포함되지 않은 항으로 묶어 분리합시다.
+
+[stem]
+++++
+(-t\mathbf{d} + (\mathbf{C} - \mathbf{Q})) \cdot (-t\mathbf{d} + (\mathbf{C} - \mathbf{Q})) = r^2
+++++
+
+이제 벡터 대수의 분배 법칙에 따라 내적을 전개합니다.
+
+[stem]
+++++
+t^2 \mathbf{d} \cdot \mathbf{d}
+- 2t \mathbf{d} \cdot (\mathbf{C} - \mathbf{Q})
++ (\mathbf{C} - \mathbf{Q}) \cdot (\mathbf{C} - \mathbf{Q}) = r^2
+++++
+
+우변의 반지름 제곱 stem:[r^2]을 좌변으로 넘기면 다음과 같습니다.
+
+[stem]
+++++
+t^2 \mathbf{d} \cdot \mathbf{d}
+- 2t \mathbf{d} \cdot (\mathbf{C} - \mathbf{Q})
++ (\mathbf{C} - \mathbf{Q}) \cdot (\mathbf{C} - \mathbf{Q}) - r^2 = 0
+++++
+
+언뜻 보기에는 식이 복잡해 보이지만, 여기 등장하는 모든 벡터와 stem:[r]은 이미 알고 있는 상수입니다. 게다가 모든 벡터는 내적을 통해 스칼라 값으로 축약됩니다. 유일한 미지수는 stem:[t]이며 stem:[t^2] 항이 들어 있으므로, 이 식은 stem:[t]에 대한 **이차방정식(quadratic equation)**입니다. 이차방정식 stem:[ax^2 + bx + c = 0]은 익숙한 근의 공식으로 풀 수 있습니다.
+
+[stem]
+++++
+\frac{-b \pm \sqrt{b^2 - 4ac}}{2a}
+++++
+
+따라서 광선-구체 교차 방정식을 stem:[t]에 대해 풀기 위한 계수 stem:[a], stem:[b], stem:[c]는 다음과 같습니다.
+
+[stem]
+++++
+a = \mathbf{d} \cdot \mathbf{d}
+++++
+
+[stem]
+++++
+b = -2\mathbf{d} \cdot (\mathbf{C} - \mathbf{Q})
+++++
+
+[stem]
+++++
+c = (\mathbf{C} - \mathbf{Q}) \cdot (\mathbf{C} - \mathbf{Q}) - r^2
+++++
+
+이 계수들로 stem:[t]를 구할 수 있는데, 근호 안의 값인 판별식(discriminant) stem:[b^2 - 4ac]는 양수(실근 2개), 음수(실근 없음), 또는 0(실근 1개)이 될 수 있습니다. 그래픽스에서는 대수학이 기하학과 거의 항상 직접적으로 연결됩니다. 각 경우의 기하학적 의미는 다음 그림과 같습니다.
+
+.그림 5: 광선과 구체의 교차 결과
+image::https://raytracing.github.io/images/fig-1.05-ray-sphere.jpg[광선과 구체의 교차 결과,align=center]
+
+[[sec-ch05-first-raytraced-image]]
+=== 첫 번째 레이 트레이싱 이미지 만들기
+
+이제 이 수학식을 프로그램에 직접 넣어 테스트해 봅시다. z축의 `-1` 위치에 작은 구체를 하나 배치하고, 그 구체와 교차하는 모든 픽셀을 빨간색으로 칠해 보겠습니다.
+
+.main.py: 빨간 구체 교차 판정 함수와 ray_color 수정
+[source,python]
+----
+from vec3 import Color, Point3, Vec3, dot, unit_vector  # dot 추가
+
+
+def hit_sphere(center: Point3, radius: float, r: Ray) -> bool:  # 추가
+    oc = center - r.origin
+    a = dot(r.direction, r.direction)
+    b = -2.0 * dot(r.direction, oc)
+    c = dot(oc, oc) - radius * radius
+    discriminant = b * b - 4.0 * a * c
+    return discriminant >= 0.0
+
+
+def ray_color(r: Ray) -> Color:
+    if hit_sphere(Point3(0.0, 0.0, -1.0), 0.5, r):  # 추가
+        return Color(1.0, 0.0, 0.0)
+
+    unit_direction = unit_vector(r.direction)
+    a = 0.5 * (unit_direction.y + 1.0)
+    return (1.0 - a) * Color(1.0, 1.0, 1.0) + a * Color(0.5, 0.7, 1.0)
+----
+
+[TIP]
+.Python + Viser 팁: 3D 뷰포트에 구체(`add_icosphere`)와 샘플 광선(`add_line_segments`) 시각화하기
+====
+`main.py`에서 `server`를 생성한 직후 아래 코드를 추가하면, 2D 레이 트레이싱 결과뿐 아니라 3D 공간에 놓인 실제 구체와 카메라에서 쏜 샘플 광선들이 구체에 부딪히고 스쳐 지나가는 모습을 브라우저에서 자유롭게 회전·확대하며 관찰할 수 있습니다.
+
+[source,python]
+----
+# 3D 공간에 레이 트레이싱 대상 구체 표시
+sphere_center = Point3(0.0, 0.0, -1.0)
+sphere_radius = 0.5
+server.scene.add_icosphere(
+    name="/world/red_sphere",
+    radius=sphere_radius,
+    color=(220, 60, 60),
+    position=sphere_center.to_tuple(),
+    subdivisions=3,
+)
+
+# 카메라에서 뷰포트를 향해 쏜 샘플 광선 몇 개를 선분으로 시각화
+sample_rays: list[list[tuple[float, float, float]]] = []
+for sj in range(0, image_height, 45):
+    for si in range(0, image_width, 50):
+        pixel_center = pixel00_loc + (si * pixel_delta_u) + (sj * pixel_delta_v)
+        r = Ray(camera_center, pixel_center - camera_center)
+        sample_rays.append([r.origin.to_tuple(), r.at(2.0).to_tuple()])
+
+points = np.array(sample_rays, dtype=np.float32)
+colors = np.full_like(points, fill_value=(255, 200, 40), dtype=np.uint8)
+server.scene.add_line_segments(
+    name="/debug/rays",
+    points=points,
+    colors=colors,
+    thickness=0.01,
+    thickness_units="world",
+)
+----
+====
+
+프로그램을 실행하면 다음과 같은 결과를 얻습니다.
+
+.이미지 3: 단순한 빨간 구체
+image::https://raytracing.github.io/images/img-1.03-red-sphere.png[단순한 빨간 구체,align=center]
+
+아직 음영(shading)도 없고, 반사 광선도 없으며, 물체도 하나뿐이지만, 벌써 시작점보다는 반환점에 훨씬 더 가까워졌습니다! 한 가지 주의할 점이 있습니다. 지금 코드는 이차방정식을 풀어 실근이 존재하는지만 확인하고 있기 때문에, **음수 stem:[t]**를 갖는 해 역시 유효한 충돌로 취급합니다. 실제로 구체의 중심을 stem:[z = +1]로 바꾸어 실행해 보아도 완전히 똑같은 그림이 나옵니다. 이 구현은 _카메라 앞쪽_에 있는 물체와 _카메라 뒤쪽_에 있는 물체를 구분하지 못하기 때문입니다. 이것은 결코 의도한 기능이 아닙니다! 다음 장에서 이 문제들을 깔끔하게 해결해 봅시다.

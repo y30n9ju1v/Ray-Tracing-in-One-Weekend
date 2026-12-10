@@ -1,0 +1,83 @@
+[[ch15-acknowledgments]]
+== 감사의 글
+
+[[sec-ch15-original-manuscript]]
+=== 원고 집필 도움 (Original Manuscript Help)
+
+* Dave Hart
+* Jean Buckley
+
+[[sec-ch15-web-release]]
+=== 웹 공개판 (Web Release)
+
+* https://github.com/bernakabadayi[Berna Kabadayı]
+* https://github.com/lmancini[Lorenzo Mancini]
+* https://github.com/lorihollasch[Lori Whippler Hollasch]
+* https://github.com/ronaldfw[Ronald Wotzlaw]
+
+[[sec-ch15-corrections-and-improvements]]
+=== 오류 수정 및 개선 (Corrections and Improvements)
+
+* https://github.com/jammm[Aaryaman Vasishta]
+* Andrew Kensler
+* https://github.com/antoniogamiz[Antonio Gamiz]
+* Apoorva Joshi
+* https://github.com/aras-p[Aras Pranckevičius]
+* https://github.com/armansito[Arman Uguray]
+* Becker
+* Ben Kerl
+* Benjamin Summerton
+* Bennett Hardwick
+* https://bthtsang.github.io/[Benny Tsang]
+* Dan Drummond
+* https://github.com/dafhi[David Chambers]
+* David Hart
+* https://github.com/dimitry-ishenko[Dimitry Ishenko]
+* https://github.com/mu-lambda[Dmitry Lomov]
+* https://github.com/erich666[Eric Haines]
+* Fabio Sancinetti
+* Filipe Scur
+* Frank He
+* https://github.com/TheThief[Gareth Martin]
+* https://github.com/celeph[Gerrit Wessendorf]
+* Grue Debry
+* https://github.com/xaldew[Gustaf Waldemarson]
+* Ingo Wald
+* Jason Stone
+* https://github.com/JC-ProgJava[JC-ProgJava] (원서 출처 링크 유지, 현재 404)
+* Jean Buckley
+* https://github.com/whydoubt[Jeff Smith]
+* Joey Cho
+* https://github.com/rjkilpatrick[John Kilpatrick]
+* https://github.com/D-K-E[Kaan Eraslan]
+* https://github.com/lmancini[Lorenzo Mancini]
+* https://github.com/manas96[Manas Kale]
+* Marcus Ottosson
+* https://github.com/mrmcsoftware[Mark Craig]
+* Markus Boos
+* Matthew Heimlich
+* Nakata Daisuke
+* https://github.com/rupsis[Nate Rupsis]
+* https://github.com/niccolot[Niccolò Tiezzi]
+* Paul Melis
+* Phil Cristensen
+* https://github.com/LollipopFt[LollipopFt]
+* https://github.com/ronaldfw[Ronald Wotzlaw]
+* https://github.com/shaunplee[Shaun P. Lee]
+* https://github.com/estshorter[Shota Kawajiri]
+* Tatsuya Ogawa
+* Thiago Ize
+* https://github.com/gau-nernst[Thien Tran]
+* Vahan Sosoyan
+* https://github.com/wlbksy[WANG Lei]
+* https://github.com/ymherklotz[Yann Herklotz]
+* https://github.com/oxine[ZeHao Chen]
+
+[[sec-ch15-special-thanks]]
+=== 특별 감사 (Special Thanks)
+
+그림 작업을 도와준 https://limnu.com/[Limnu] 팀에 감사드립니다.
+
+이 책 시리즈의 원문은 Morgan McGuire의 훌륭한 무료 라이브러리인 https://casual-effects.com/markdeep/[Markdeep]으로 작성되었습니다. 원문이 어떻게 구성되어 있는지 궁금하다면 브라우저에서 원서 페이지 소스를 확인해 보세요.
+
+https://github.com/RayTracing/[https://github.com/RayTracing/] GitHub 조직을 이 프로젝트에 흔쾌히 기증해 준 https://github.com/hhu[Helen Hu]에게 감사드립니다.

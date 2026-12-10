@@ -1,0 +1,393 @@
+[[ch11-dielectrics]]
+== 유전체
+
+물, 유리, 다이아몬드처럼 투명한 재질은 유전체(dielectric)입니다. 광선이 유전체에 부딪히면 반사 광선(reflected ray)과 굴절(투과) 광선(refracted/transmitted ray)으로 나뉩니다. 우리는 반사와 굴절 중 하나를 무작위로 선택해 상호작용당 하나의 산란 광선(scattered ray)만 생성하는 방식으로 이를 처리할 것입니다.
+
+용어를 간단히 복습해 봅시다. _반사된(reflected)_ 광선은 표면에 부딪힌 뒤 새로운 방향으로 "튕겨 나가는" 광선입니다.
+
+_굴절된(refracted)_ 광선은 유리나 물처럼 주변 매질에서 재질 내부로 들어갈 때 꺾이는 광선입니다. 물속에 연필을 반쯤 담그면 꺾여 보이는 이유가 바로 이 때문입니다.
+
+굴절 광선이 꺾이는 정도는 재질의 _굴절률(refractive index)_로 결정됩니다. 일반적으로 굴절률은 빛이 진공에서 해당 재질로 들어갈 때 얼마나 꺾이는지를 나타내는 단일 값입니다. 유리의 굴절률은 대략 1.5~1.7 정도이고, 다이아몬드는 약 2.4, 공기는 1.000293으로 아주 작은 굴절률을 가집니다.
+
+투명한 재질이 또 다른 투명한 재질 속에 들어 있을 때는 _상대 굴절률(relative refractive index)_로 굴절을 표현할 수 있습니다. 즉, 객체 재질의 굴절률을 주변 매질의 굴절률로 나눈 값입니다. 예를 들어 물속에 잠긴 유리 구슬을 렌더링하고 싶다면, 유리 구슬의 유효 굴절률은 1.125가 됩니다. 이는 유리의 굴절률(1.5)을 물의 굴절률(1.333)로 나눈 값입니다.
+
+대부분의 일반적인 재질의 굴절률은 인터넷에서 간단히 검색해 찾을 수 있습니다.
+
+[[sec-ch11-refraction]]
+=== 굴절
+
+디버깅하기 가장 까다로운 부분은 굴절 광선입니다. 저자는 보통 굴절 광선이 존재한다면 먼저 모든 빛이 무조건 굴절하도록 구현해 봅니다. 이 프로젝트에서 장면에 유리 구슬 두 개를 넣어 보았더니 다음과 같은 결과가 나왔습니다(아직 올바른 방법이나 잘못된 방법을 설명하지 않았지만, 곧 다룰 것입니다!):
+
+.이미지 15: 처음 시도한 유리 구체
+image::https://raytracing.github.io/images/img-1.15-glass-first.png[처음 시도한 유리 구체,align=center]
+
+이게 맞을까요? 실제 유리 구슬도 묘하게 보이긴 하지만, 이 결과는 틀렸습니다. 세상이 위아래로 뒤집혀 보여야 하고 저런 이상한 검은 부분도 없어야 합니다. 이미지 한가운데를 곧바로 통과하는 광선을 출력해 보니 명백히 잘못되어 있었습니다. 이런 식으로 확인하면 대개 원인을 찾을 수 있습니다.
+
+[[sec-ch11-snells-law]]
+=== 스넬의 법칙
+
+굴절은 스넬의 법칙(Snell's law)으로 기술됩니다.
+
+[stem]
+++++
+\eta \cdot \sin\theta = \eta' \cdot \sin\theta'
+++++
+
+여기서 stem:[\theta]와 stem:[\theta']은 법선으로부터의 각도이고, stem:[\eta]와 stem:[\eta']("에타"와 "에타 프라임"으로 읽습니다)은 굴절률입니다. 기하학적 구조는 다음과 같습니다.
+
+.그림 17: 광선 굴절
+image::https://raytracing.github.io/images/fig-1.17-refraction.jpg[광선 굴절,align=center]
+
+굴절 광선의 방향을 구하려면 stem:[\sin\theta']에 대해 풀어야 합니다.
+
+[stem]
+++++
+\sin\theta' = \frac{\eta}{\eta'} \cdot \sin\theta
+++++
+
+표면의 굴절 쪽에는 굴절 광선 stem:[\mathbf{R'}]과 법선 stem:[\mathbf{n'}]이 있고, 그사이에 각도 stem:[\theta']이 존재합니다. stem:[\mathbf{R'}]을 stem:[\mathbf{n'}]에 수직인 성분과 평행한 성분으로 분해할 수 있습니다.
+
+[stem]
+++++
+\mathbf{R'} = \mathbf{R'}_{\bot} + \mathbf{R'}_{\parallel}
+++++
+
+stem:[\mathbf{R'}_{\bot}]과 stem:[\mathbf{R'}_{\parallel}]을 구하면 다음과 같습니다.
+
+[stem]
+++++
+\mathbf{R'}_{\bot} = \frac{\eta}{\eta'} (\mathbf{R} + |\mathbf{R}| \cos(\theta) \mathbf{n})
+++++
+
+[stem]
+++++
+\mathbf{R'}_{\parallel} = -\sqrt{1 - |\mathbf{R'}_{\bot}|^2} \mathbf{n}
+++++
+
+원한다면 직접 증명해 보아도 좋지만, 여기서는 이를 사실로 받아들이고 넘어가겠습니다. 이 책의 나머지 부분에서는 증명을 이해할 필요가 없습니다.
+
+우변의 모든 항 중 stem:[\cos\theta]를 제외한 값은 이미 알고 있습니다. 두 벡터의 내적은 두 벡터 사이의 각도의 코사인으로 표현할 수 있다는 사실이 잘 알려져 있습니다.
+
+[stem]
+++++
+\mathbf{a} \cdot \mathbf{b} = |\mathbf{a}| |\mathbf{b}| \cos\theta
+++++
+
+stem:[\mathbf{a}]와 stem:[\mathbf{b}]를 단위 벡터로 제한하면 다음과 같습니다.
+
+[stem]
+++++
+\mathbf{a} \cdot \mathbf{b} = \cos\theta
+++++
+
+이제 알려진 양들로 stem:[\mathbf{R'}_{\bot}]을 다시 쓸 수 있습니다.
+
+[stem]
+++++
+\mathbf{R'}_{\bot} = \frac{\eta}{\eta'} (\mathbf{R} + (-\mathbf{R} \cdot \mathbf{n}) \mathbf{n})
+++++
+
+두 성분을 다시 합치면 stem:[\mathbf{R'}]을 계산하는 함수를 작성할 수 있습니다.
+
+.vec3.py: 굴절 함수 추가
+[source,python]
+----
+import math
+
+
+def reflect(v: Vec3, n: Vec3) -> Vec3:
+    return v - 2.0 * dot(v, n) * n
+
+
+# 추가
+def refract(uv: Vec3, n: Vec3, etai_over_etat: float) -> Vec3:
+    cos_theta = min(dot(-uv, n), 1.0)
+    r_out_perp = etai_over_etat * (uv + cos_theta * n)
+    r_out_parallel = -math.sqrt(abs(1.0 - r_out_perp.length_squared())) * n
+    return r_out_perp + r_out_parallel
+----
+
+항상 굴절만 하는 유전체 재질 클래스는 다음과 같습니다.
+
+.material.py: 항상 굴절하는 Dielectric 재질 클래스
+[source,python]
+----
+class Metal(Material):
+    ...
+
+
+# 추가
+class Dielectric(Material):
+    def __init__(self, refraction_index: float) -> None:
+        # 진공 또는 공기 중에서의 굴절률,
+        # 또는 주변 매질의 굴절률에 대한 이 재질의 굴절률 비율
+        self.refraction_index = refraction_index
+
+    def scatter(self, r_in: Ray, rec: HitRecord) -> tuple[Color, Ray] | None:
+        attenuation = Color(1.0, 1.0, 1.0)
+        ri = (1.0 / self.refraction_index) if rec.front_face else self.refraction_index
+
+        unit_direction = unit_vector(r_in.direction)
+        refracted = refract(unit_direction, rec.normal, ri)
+
+        scattered = Ray(rec.p, refracted)
+        return attenuation, scattered
+----
+
+이제 굴절을 확인하기 위해 장면에서 왼쪽 구체를 굴절률이 약 1.5인 유리로 바꾸어 봅시다.
+
+.main.py: 왼쪽 구체를 유리 재질로 변경
+[source,python]
+----
+material_ground = Lambertian(Color(0.8, 0.8, 0.0))
+material_center = Lambertian(Color(0.1, 0.2, 0.5))
+material_left = Dielectric(1.50)  # 수정
+material_right = Metal(Color(0.8, 0.6, 0.2), 1.0)
+----
+
+실행하면 다음과 같은 결과를 얻습니다.
+
+.이미지 16: 항상 굴절하는 유리 구체
+image::https://raytracing.github.io/images/img-1.16-glass-always-refract.png[항상 굴절하는 유리 구체,align=center]
+
+[[sec-ch11-total-internal-reflection]]
+=== 전반사
+
+굴절에서 실제로 성가신 문제 하나는 스넬의 법칙으로 해를 구할 수 없는 입사각이 존재한다는 점입니다. 광선이 굴절률이 더 낮은 매질로 충분히 비스듬한 각도로 들어가려 할 때, 굴절각이 90°보다 커질 수 있습니다. 스넬의 법칙과 stem:[\sin\theta'] 유도식을 다시 살펴봅시다.
+
+[stem]
+++++
+\sin\theta' = \frac{\eta}{\eta'} \cdot \sin\theta
+++++
+
+광선이 유리 내부에 있고 바깥이 공기라면(stem:[\eta = 1.5], stem:[\eta' = 1.0]):
+
+[stem]
+++++
+\sin\theta' = \frac{1.5}{1.0} \cdot \sin\theta
+++++
+
+stem:[\sin\theta']의 값은 1보다 클 수 없습니다. 따라서 만약
+
+[stem]
+++++
+\frac{1.5}{1.0} \cdot \sin\theta > 1.0
+++++
+
+이라면 방정식 양변의 등식이 성립하지 않아 해가 존재할 수 없습니다. 해가 존재하지 않으면 유리는 광선을 굴절시킬 수 없으므로 반드시 반사해야 합니다.
+
+.material.py: 광선의 굴절 가능 여부 판별
+[source,python]
+----
+if ri * sin_theta > 1.0:
+    # 반드시 반사해야 함
+    ...
+else:
+    # 굴절 가능
+    ...
+----
+
+이 경우 빛이 전부 반사되며, 실제로는 주로 고체 물체 내부에서 일어나기 때문에 이를 _전반사(total internal reflection)_라고 부릅니다. 물속에 잠수했을 때 물과 공기의 경계면이 때때로 완벽한 거울처럼 보이는 이유가 바로 이 때문입니다. 물속에서 위쪽을 올려다보면 물 밖의 사물이 보이지만, 수면 가까이에서 옆쪽을 바라보면 수면이 거울처럼 보입니다.
+
+`sin_theta`는 다음 삼각함수 항등식을 사용해 구할 수 있습니다.
+
+[stem]
+++++
+\sin\theta = \sqrt{1 - \cos^2\theta}
+++++
+
+그리고
+
+[stem]
+++++
+\cos\theta = \mathbf{R} \cdot \mathbf{n}
+++++
+
+입니다.
+
+.material.py: 삼각함수 항등식을 이용한 굴절 가능 여부 판별
+[source,python]
+----
+cos_theta = min(dot(-unit_direction, rec.normal), 1.0)
+sin_theta = math.sqrt(1.0 - cos_theta * cos_theta)
+
+if ri * sin_theta > 1.0:
+    # 반드시 반사해야 함
+    ...
+else:
+    # 굴절 가능
+    ...
+----
+
+이제 가능할 때는 항상 굴절하고, 굴절할 수 없을 때는 반사하는 유전체 재질 클래스는 다음과 같습니다.
+
+.material.py: 전반사를 반영한 Dielectric 재질 클래스
+[source,python]
+----
+class Dielectric(Material):
+    def __init__(self, refraction_index: float) -> None:
+        # 진공 또는 공기 중에서의 굴절률,
+        # 또는 주변 매질의 굴절률에 대한 이 재질의 굴절률 비율
+        self.refraction_index = refraction_index
+
+    def scatter(self, r_in: Ray, rec: HitRecord) -> tuple[Color, Ray] | None:
+        attenuation = Color(1.0, 1.0, 1.0)
+        ri = (1.0 / self.refraction_index) if rec.front_face else self.refraction_index
+
+        unit_direction = unit_vector(r_in.direction)
+        # 추가
+        cos_theta = min(dot(-unit_direction, rec.normal), 1.0)
+        sin_theta = math.sqrt(1.0 - cos_theta * cos_theta)
+
+        cannot_refract = ri * sin_theta > 1.0
+
+        if cannot_refract:
+            direction = reflect(unit_direction, rec.normal)
+        else:
+            direction = refract(unit_direction, rec.normal, ri)
+
+        scattered = Ray(rec.p, direction)
+        return attenuation, scattered
+----
+
+감쇠(attenuation)는 항상 1입니다. 유리 표면은 빛을 전혀 흡수하지 않기 때문입니다.
+
+이 새로운 `Dielectric.scatter()` 함수로 이전 장면을 렌더링해 보면... 아무 변화도 보이지 않습니다. 어라, 왜 그럴까요?
+
+사실 공기보다 굴절률이 큰 재질로 이루어진 구체에서는 입사 지점이든 출사 지점이든 전반사를 일으키는 입사각이 존재하지 않습니다. 이는 구체의 기하학적 특성 때문인데, 스치듯 들어오는 광선은 입사할 때 항상 더 작은 각도로 꺾였다가 빠져나갈 때 원래 각도로 되돌아가기 때문입니다.
+
+그렇다면 전반사를 어떻게 눈으로 확인할 수 있을까요? 구체가 주변 매질보다 _더 낮은_ 굴절률을 가진다면, 얕은 스침각으로 부딪힐 때 전반사(여기서는 _전외부반사_)가 일어납니다. 이 효과를 관찰하기에는 충분합니다.
+
+물(굴절률 약 1.33)로 채워진 세상을 가정하고, 구체의 재질을 공기(굴절률 1.00)로 바꿔 공기 방울을 만들어 봅시다! 이를 위해 왼쪽 구체 재질의 굴절률을 다음과 같이 변경합니다.
+
+[stem]
+++++
+\frac{\text{공기의 굴절률}}{\text{물의 굴절률}}
+++++
+
+.main.py: 왼쪽 구체를 물속의 공기 방울로 변경
+[source,python]
+----
+material_ground = Lambertian(Color(0.8, 0.8, 0.0))
+material_center = Lambertian(Color(0.1, 0.2, 0.5))
+material_left = Dielectric(1.00 / 1.33)  # 수정
+material_right = Metal(Color(0.8, 0.6, 0.2), 1.0)
+----
+
+이렇게 변경하면 다음과 같은 렌더링 결과를 얻습니다.
+
+.이미지 17: 때로는 굴절하고 때로는 반사하는 공기 방울
+image::https://raytracing.github.io/images/img-1.17-air-bubble-total-reflection.png[공기 방울의 전반사,align=center]
+
+거의 정면으로 들어오는 광선은 굴절하고, 비스듬히 스치는 광선은 반사되는 모습을 볼 수 있습니다.
+
+[[sec-ch11-schlick-approximation]]
+=== 슐릭 근사
+
+실제 유리는 입사각에 따라 반사율이 달라집니다. 창문을 가파른 각도로 비스듬히 바라보면 거울처럼 보입니다. 이를 정확히 계산하는 길고 복잡한 방정식이 있지만, 거의 모든 사람은 크리스토프 슐릭(Christophe Schlick)이 제안한 계산 비용이 저렴하면서도 놀라울 정도로 정확한 다항식 근사법인 _슐릭 근사(Schlick approximation)_를 사용합니다. 이를 적용한 완전한 유리 재질은 다음과 같습니다.
+
+.material.py: 슐릭 근사를 적용한 완전한 유리 재질
+[source,python]
+----
+from rtweekend import random_double
+
+
+class Dielectric(Material):
+    def __init__(self, refraction_index: float) -> None:
+        # 진공 또는 공기 중에서의 굴절률,
+        # 또는 주변 매질의 굴절률에 대한 이 재질의 굴절률 비율
+        self.refraction_index = refraction_index
+
+    def scatter(self, r_in: Ray, rec: HitRecord) -> tuple[Color, Ray] | None:
+        attenuation = Color(1.0, 1.0, 1.0)
+        ri = (1.0 / self.refraction_index) if rec.front_face else self.refraction_index
+
+        unit_direction = unit_vector(r_in.direction)
+        cos_theta = min(dot(-unit_direction, rec.normal), 1.0)
+        sin_theta = math.sqrt(1.0 - cos_theta * cos_theta)
+
+        cannot_refract = ri * sin_theta > 1.0
+
+        # 수정: 슐릭 근사 반사율 비교 추가
+        if cannot_refract or self._reflectance(cos_theta, ri) > random_double():
+            direction = reflect(unit_direction, rec.normal)
+        else:
+            direction = refract(unit_direction, rec.normal, ri)
+
+        scattered = Ray(rec.p, direction)
+        return attenuation, scattered
+
+    @staticmethod
+    def _reflectance(cosine: float, refraction_index: float) -> float:
+        # 추가: 슐릭 근사로 반사율 계산
+        r0 = (1.0 - refraction_index) / (1.0 + refraction_index)
+        r0 = r0 * r0
+        return r0 + (1.0 - r0) * ((1.0 - cosine) ** 5)
+----
+
+[[sec-ch11-hollow-glass-sphere]]
+=== 속이 빈 유리 구체 모델링하기
+
+이제 속이 빈 유리 구체를 모델링해 봅시다. 일정한 두께를 가진 유리 구체 안에 공기로 채워진 구체가 하나 더 들어 있는 형태입니다. 이런 물체를 통과하는 광선의 경로를 생각해 보면, 바깥쪽 구체에 부딪혀 굴절하고, 안쪽 구체에 부딪혀(맞았다고 가정할 때) 두 번째로 굴절한 뒤 내부 공기를 통과합니다. 이어서 안쪽 구체의 안쪽 표면에 부딪혀 다시 굴절하고, 바깥쪽 구체의 안쪽 표면에 부딪힌 뒤 마지막으로 굴절해 장면의 공중으로 빠져나갑니다.
+
+바깥쪽 구체는 평소처럼 굴절률이 약 1.50인 일반 유리 구체로 모델링합니다(바깥 공기에서 유리로 들어가는 굴절). 반면 안쪽 구체는 조금 다릅니다. 안쪽 구체의 굴절률은 이를 감싸는 바깥쪽 구체 재질에 대한 _상대값_이어야 하며, 유리에서 내부 공기로 전이되는 굴절을 모델링해야 합니다.
+
+이 지정 방식은 사실 아주 간단합니다. 유전체 재질의 `refraction_index` 매개변수는 객체의 굴절률을 주변 매질의 굴절률로 나눈 _비율_로 해석할 수 있기 때문입니다. 따라서 안쪽 구체는 공기(안쪽 구체 재질)의 굴절률을 유리(주변 매질)의 굴절률로 나눈 값인 stem:[1.00 / 1.50 = 0.67]을 가집니다.
+
+코드는 다음과 같습니다.
+
+.main.py: 속이 빈 유리 구체가 포함된 장면
+[source,python]
+----
+from camera import Camera
+from hittable_list import HittableList
+from material import Dielectric, Lambertian, Metal
+from sphere import Sphere
+from vec3 import Color, Point3
+from viewer import ViserViewer
+
+
+def main() -> None:
+    world = HittableList()
+
+    material_ground = Lambertian(Color(0.8, 0.8, 0.0))
+    material_center = Lambertian(Color(0.1, 0.2, 0.5))
+    material_left = Dielectric(1.50)  # 추가
+    material_bubble = Dielectric(1.00 / 1.50)  # 추가
+    material_right = Metal(Color(0.8, 0.6, 0.2), 0.0)
+
+    world.add(Sphere(Point3(0.0, -100.5, -1.0), 100.0, material_ground))
+    world.add(Sphere(Point3(0.0, 0.0, -1.2), 0.5, material_center))
+    world.add(Sphere(Point3(-1.0, 0.0, -1.0), 0.5, material_left))
+    world.add(Sphere(Point3(-1.0, 0.0, -1.0), 0.4, material_bubble))  # 추가
+    world.add(Sphere(Point3(1.0, 0.0, -1.0), 0.5, material_right))
+
+    cam = Camera()
+    cam.aspect_ratio = 16.0 / 9.0
+    cam.image_width = 400
+    cam.samples_per_pixel = 50  # 빠른 실습용 (고화질은 100 이상 권장)
+    cam.max_depth = 50
+
+    image_height = max(1, int(cam.image_width / cam.aspect_ratio))
+    viewer = ViserViewer(cam.image_width, image_height)
+    viewer.sync_spheres(world.objects)
+
+    cam.render(world, viewer=viewer)
+    viewer.save_png("hollow_glass.png")
+    viewer.sleep_forever()
+
+
+if __name__ == "__main__":
+    main()
+----
+
+실행 결과는 다음과 같습니다.
+
+.이미지 18: 속이 빈 유리 구체
+image::https://raytracing.github.io/images/img-1.18-glass-hollow.png[속이 빈 유리 구체,align=center]
+
+[TIP]
+.Python + Viser 팁: 굴절·반사 경로를 3D로 디버깅하기
+====
+유리 구체 내부를 통과하는 광선이 의도대로 꺾이는지 확인하고 싶다면, 중앙 픽셀 광선을 몇 단계 추적해 `viewer.add_debug_rays(segments, color=(80, 220, 255), name="/debug/refraction")`으로 시각화해 보세요. `ViserViewer.sync_spheres()`는 `albedo` 속성이 없는 `Dielectric` 구체를 기본 회색(`(180, 180, 180)`)으로 표시하므로, 3D 뷰포트에서 유리 구체와 광선의 입사·굴절·출사 경로를 직관적으로 대조할 수 있습니다.
+====
