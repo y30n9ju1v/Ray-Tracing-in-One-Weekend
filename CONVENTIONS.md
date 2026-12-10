@@ -130,8 +130,8 @@ include::02-output-an-image.adoc[]
 | focal length | 초점 거리 | 카메라 중심~뷰포트 거리 |
 | focus distance | 포커스 거리(초점 맞춤 거리) | Ch.13 `focus_dist`, `focal length`와 구분 |
 | field of view (`vfov`) | 시야각(수직 시야각) | |
-| hittable | 충돌 가능 객체 | 클래스명 `Hittable` |
-| hit record | 충돌 기록 | 클래스명 `HitRecord` |
+| hittable | 광선 교차 대상 | 클래스명 `Hittable` |
+| hit record | 교차 기록 | 클래스명 `HitRecord` |
 | surface normal / outward normal | 표면 법선 / 외향 법선 | |
 | front face | 앞면 | |
 | interval | 구간 | 클래스명 `Interval` |
@@ -262,7 +262,7 @@ include::02-output-an-image.adoc[]
          thickness_units="world",
      )
      ```
-   - **3D 이미지 평면 (`add_image`)**: 필요 시 3D 월드 좌표에 이미지 평면 배치
+   - **3D 이미지 평면 (`add_image`)**: 필요하면 3D 장면 좌표에 이미지 평면 배치
      ```python
      server.scene.add_image(
          name="/viewport_image",
@@ -307,11 +307,11 @@ include::02-output-an-image.adoc[]
 | `sphere.py` | `Sphere(Hittable)` | 6장 |
 | `material.py` | `Material(ABC)`, `Lambertian`, `Metal`, `Dielectric` | 10장 (9~11장에서 완성) |
 | `camera.py` | `Camera`, `render(world, viewer=None)` | 7장 (8~13장에서 확장) |
-| `viewer.py` | `ViserViewer` (2D 점진적 렌더링 + 진행률 + 3D 구체/카메라/광선 시각화) | 4~5장에서 간략 소개, 7장부터 표준 헬퍼로 활용 |
+| `viewer.py` | `ViserViewer` (2D 점진적 렌더링 + 진행률 + 3D 구체/카메라/광선 시각화) | 4~5장에서 간략 소개, 7장부터 표준 도우미로 활용 |
 
-### 5.3 표준 `viewer.py` 헬퍼 패턴
+### 5.3 표준 `viewer.py` 도우미 패턴
 
-2~3장에서는 `viser.ViserServer()`를 직접 10줄 내외로 호출해 진입 장벽을 낮추고, 7장(`Camera` 클래스 분리) 이후부터는 아래 `ViserViewer` 헬퍼를 일관되게 사용합니다.
+2~3장에서는 `viser.ViserServer()`를 직접 10줄 내외로 호출해 진입 장벽을 낮추고, 7장(`Camera` 클래스 분리)부터는 아래 `ViserViewer` 도우미를 일관되게 사용합니다.
 
 ```python
 # viewer.py
@@ -331,7 +331,7 @@ from vec3 import Point3, Vec3
 
 
 class ViserViewer:
-    """레이 트레이싱 결과를 실시간 2D 이미지와 3D 장면으로 시각화하는 헬퍼."""
+    """레이 트레이싱 결과를 실시간 2D 이미지와 3D 장면으로 시각화하는 도우미."""
 
     def __init__(
         self,

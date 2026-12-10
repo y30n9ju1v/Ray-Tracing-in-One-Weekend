@@ -76,8 +76,8 @@
 [[sec-ch15-special-thanks]]
 === 특별 감사 (Special Thanks)
 
-그림 작업을 도와준 https://limnu.com/[Limnu] 팀에 감사드립니다.
+그림 작업을 도와주신 https://limnu.com/[Limnu] 팀에 감사드립니다.
 
 이 책 시리즈의 원문은 Morgan McGuire의 훌륭한 무료 라이브러리인 https://casual-effects.com/markdeep/[Markdeep]으로 작성되었습니다. 원문이 어떻게 구성되어 있는지 궁금하다면 브라우저에서 원서 페이지 소스를 확인해 보세요.
 
-https://github.com/RayTracing/[https://github.com/RayTracing/] GitHub 조직을 이 프로젝트에 흔쾌히 기증해 준 https://github.com/hhu[Helen Hu]에게 감사드립니다.
+이 프로젝트를 위해 https://github.com/RayTracing/[RayTracing GitHub 조직]을 흔쾌히 넘겨주신 https://github.com/hhu[Helen Hu]에게 감사드립니다.

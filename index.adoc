@@ -15,13 +15,13 @@ Peter Shirley, Trevor David Black, Steve Hollasch (원저)
 [preface]
 == 한국어 번역·각색판 (Python + Viser 에디션) 안내
 
-이 문서는 Peter Shirley, Trevor David Black, Steve Hollasch의 _Ray Tracing in One Weekend_ (v4.0.2, 2025-04-25)을 바탕으로 한 **한국어 번역·각색판 (Python + Viser 에디션)**입니다. 모든 예제 코드를 **Python 3.10+** 와 실시간 3D 시각화 라이브러리 **`viser`** 로 재구성했습니다.
+이 문서는 Peter Shirley, Trevor David Black, Steve Hollasch의 _Ray Tracing in One Weekend_(v4.0.2, 2025-04-25)을 바탕으로 한 **한국어 번역·각색판(Python + Viser 에디션)**입니다. 모든 예제 코드를 **Python 3.10+**와 실시간 3D 시각화 라이브러리 **`viser`**로 재구성했습니다.
 
 원서에서는 C++/CMake 환경에서 표준 출력으로 PPM 이미지를 기록하지만, 이 에디션에서는 2장(PPM 이미지 출력), 6장(C++ 스마트 포인터·컨테이너 및 프로젝트 구성) 등 C++/CMake/PPM 전용 절을 **Python + PNG + `viser`** 환경에 맞게 각색했습니다. 순수 Python으로 레이 트레이싱의 핵심 알고리즘을 그대로 따라가면서, `viser`를 통해 브라우저(`http://localhost:8080`)에서 2D 점진적 렌더링 결과와 3D 장면(구체, 카메라 절두체, 디버그 광선)을 실시간으로 확인하고 PNG 파일로 저장할 수 있습니다.
 
 === 실행 환경 준비
 
-Python 3.10 이상 환경에서 호환되는 버전 범위의 필수 패키지를 설치합니다(`uv` 사용을 권장합니다).
+Python 3.10 이상 환경에서 다음 필수 패키지를 설치합니다(`uv` 사용을 권장합니다).
 
 [source,bash]
 ----
