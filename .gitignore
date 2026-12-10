@@ -1,6 +1,3 @@
-# Intermediate source extraction artifacts
-.source/
-
 # Python
 __pycache__/
 *.py[cod]

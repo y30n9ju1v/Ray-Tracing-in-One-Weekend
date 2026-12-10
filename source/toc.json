@@ -1,0 +1,277 @@
+{
+  "title": "Ray Tracing in One Weekend",
+  "authors": [
+    "Peter Shirley",
+    "Trevor David Black",
+    "Steve Hollasch"
+  ],
+  "version": "4.0.2",
+  "date": "2025-04-25",
+  "source_url": "https://raytracing.github.io/books/RayTracingInOneWeekend.html",
+  "chapters": [
+    {
+      "number": 1,
+      "slug": "overview",
+      "title_en": "Overview",
+      "filename": "ch01.md",
+      "sections": [],
+      "code_listings": 0,
+      "images": []
+    },
+    {
+      "number": 2,
+      "slug": "output-an-image",
+      "title_en": "Output an Image",
+      "filename": "ch02.md",
+      "sections": [
+        "The PPM Image Format",
+        "Creating an Image File",
+        "Adding a Progress Indicator"
+      ],
+      "code_listings": 3,
+      "images": [
+        "../images/fig-1.01-ppm.jpg",
+        "../images/img-1.01-first-ppm-image.png"
+      ]
+    },
+    {
+      "number": 3,
+      "slug": "the-vec3-class",
+      "title_en": "The vec3 Class",
+      "filename": "ch03.md",
+      "sections": [
+        "Color Utility Functions"
+      ],
+      "code_listings": 3,
+      "images": []
+    },
+    {
+      "number": 4,
+      "slug": "rays-a-simple-camera-and-background",
+      "title_en": "Rays, a Simple Camera, and Background",
+      "filename": "ch04.md",
+      "sections": [
+        "The ray Class",
+        "Sending Rays Into the Scene"
+      ],
+      "code_listings": 4,
+      "images": [
+        "../images/fig-1.02-lerp.jpg",
+        "../images/fig-1.03-cam-geom.jpg",
+        "../images/fig-1.04-pixel-grid.jpg",
+        "../images/img-1.02-blue-to-white.png"
+      ]
+    },
+    {
+      "number": 5,
+      "slug": "adding-a-sphere",
+      "title_en": "Adding a Sphere",
+      "filename": "ch05.md",
+      "sections": [
+        "Ray-Sphere Intersection",
+        "Creating Our First Raytraced Image"
+      ],
+      "code_listings": 1,
+      "images": [
+        "../images/fig-1.05-ray-sphere.jpg",
+        "../images/img-1.03-red-sphere.png"
+      ]
+    },
+    {
+      "number": 6,
+      "slug": "surface-normals-and-multiple-objects",
+      "title_en": "Surface Normals and Multiple Objects",
+      "filename": "ch06.md",
+      "sections": [
+        "Shading with Surface Normals",
+        "Simplifying the Ray-Sphere Intersection Code",
+        "An Abstraction for Hittable Objects",
+        "Front Faces Versus Back Faces",
+        "A List of Hittable Objects",
+        "Some New C++ Features",
+        "Common Constants and Utility Functions",
+        "An Interval Class"
+      ],
+      "code_listings": 25,
+      "images": [
+        "../images/fig-1.06-sphere-normal.jpg",
+        "../images/img-1.04-normals-sphere.png",
+        "../images/fig-1.07-normal-sides.jpg",
+        "../images/img-1.05-normals-sphere-ground.png"
+      ]
+    },
+    {
+      "number": 7,
+      "slug": "moving-camera-code-into-its-own-class",
+      "title_en": "Moving Camera Code Into Its Own Class",
+      "filename": "ch07.md",
+      "sections": [],
+      "code_listings": 4,
+      "images": []
+    },
+    {
+      "number": 8,
+      "slug": "antialiasing",
+      "title_en": "Antialiasing",
+      "filename": "ch08.md",
+      "sections": [
+        "Some Random Number Utilities",
+        "Generating Pixels with Multiple Samples"
+      ],
+      "code_listings": 6,
+      "images": [
+        "../images/fig-1.08-pixel-samples.jpg",
+        "../images/img-1.06-antialias-before-after.png"
+      ]
+    },
+    {
+      "number": 9,
+      "slug": "diffuse-materials",
+      "title_en": "Diffuse Materials",
+      "filename": "ch09.md",
+      "sections": [
+        "A Simple Diffuse Material",
+        "Limiting the Number of Child Rays",
+        "Fixing Shadow Acne",
+        "True Lambertian Reflection",
+        "Using Gamma Correction for Accurate Color Intensity"
+      ],
+      "code_listings": 11,
+      "images": [
+        "../images/fig-1.09-light-bounce.jpg",
+        "../images/fig-1.10-random-vec-horizon.jpg",
+        "../images/fig-1.11-sphere-vec.jpg",
+        "../images/fig-1.12-sphere-unit-vec.jpg",
+        "../images/fig-1.13-surface-normal.jpg",
+        "../images/img-1.07-first-diffuse.png",
+        "../images/img-1.08-second-diffuse.png",
+        "../images/img-1.09-no-acne.png",
+        "../images/fig-1.14-rand-unitvec.jpg",
+        "../images/img-1.10-correct-lambertian.png",
+        "../images/img-1.11-linear-gamut.png",
+        "../images/img-1.12-gamma-gamut.png"
+      ]
+    },
+    {
+      "number": 10,
+      "slug": "metal",
+      "title_en": "Metal",
+      "filename": "ch10.md",
+      "sections": [
+        "An Abstract Class for Materials",
+        "A Data Structure to Describe Ray-Object Intersections",
+        "Modeling Light Scatter and Reflectance",
+        "Mirrored Light Reflection",
+        "A Scene with Metal Spheres",
+        "Fuzzy Reflection"
+      ],
+      "code_listings": 13,
+      "images": [
+        "../images/fig-1.15-reflection.jpg",
+        "../images/img-1.13-metal-shiny.png",
+        "../images/fig-1.16-reflect-fuzzy.jpg",
+        "../images/img-1.14-metal-fuzz.png"
+      ]
+    },
+    {
+      "number": 11,
+      "slug": "dielectrics",
+      "title_en": "Dielectrics",
+      "filename": "ch11.md",
+      "sections": [
+        "Refraction",
+        "Snell's Law",
+        "Total Internal Reflection",
+        "Schlick Approximation",
+        "Modeling a Hollow Glass Sphere"
+      ],
+      "code_listings": 9,
+      "images": [
+        "../images/img-1.15-glass-first.png",
+        "../images/fig-1.17-refraction.jpg",
+        "../images/img-1.16-glass-always-refract.png",
+        "../images/img-1.17-air-bubble-total-reflection.png",
+        "../images/img-1.18-glass-hollow.png"
+      ]
+    },
+    {
+      "number": 12,
+      "slug": "positionable-camera",
+      "title_en": "Positionable Camera",
+      "filename": "ch12.md",
+      "sections": [
+        "Camera Viewing Geometry",
+        "Positioning and Orienting the Camera"
+      ],
+      "code_listings": 5,
+      "images": [
+        "../images/fig-1.18-cam-view-geom.jpg",
+        "../images/img-1.19-wide-view.png",
+        "../images/fig-1.19-cam-view-dir.jpg",
+        "../images/fig-1.20-cam-view-up.jpg",
+        "../images/img-1.20-view-distant.png",
+        "../images/img-1.21-view-zoom.png"
+      ]
+    },
+    {
+      "number": 13,
+      "slug": "defocus-blur",
+      "title_en": "Defocus Blur",
+      "filename": "ch13.md",
+      "sections": [
+        "A Thin Lens Approximation",
+        "Generating Sample Rays"
+      ],
+      "code_listings": 3,
+      "images": [
+        "../images/fig-1.21-cam-lens.jpg",
+        "../images/fig-1.22-cam-film-plane.jpg",
+        "../images/img-1.22-depth-of-field.png"
+      ]
+    },
+    {
+      "number": 14,
+      "slug": "where-next",
+      "title_en": "Where Next?",
+      "filename": "ch14.md",
+      "sections": [
+        "A Final Render",
+        "Next Steps",
+        "Book 2: _Ray Tracing: The Next Week_",
+        "Book 3: _Ray Tracing: The Rest of Your Life_",
+        "Other Directions"
+      ],
+      "code_listings": 1,
+      "images": [
+        "../images/img-1.23-book1-final.jpg"
+      ]
+    },
+    {
+      "number": 15,
+      "slug": "acknowledgments",
+      "title_en": "Acknowledgments",
+      "filename": "ch15.md",
+      "sections": [],
+      "code_listings": 0,
+      "images": []
+    },
+    {
+      "number": 16,
+      "slug": "citing-this-book",
+      "title_en": "Citing This Book",
+      "filename": "ch16.md",
+      "sections": [
+        "Basic Data",
+        "Snippets",
+        "Markdown",
+        "HTML",
+        "LaTeX and BibTex",
+        "BibLaTeX",
+        "IEEE",
+        "MLA:"
+      ],
+      "code_listings": 0,
+      "images": []
+    }
+  ]
+}
