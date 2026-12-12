@@ -1,5 +1,5 @@
 = 주말에 끝내는 레이 트레이싱: 한국어 번역·각색판 (Python + Viser 에디션)
-Peter Shirley, Trevor David Black, Steve Hollasch (원저)
+Peter Shirley, Trevor David Black, Steve Hollasch (원저); 역자 김영준 <y30n9ju1v@gmail.com>
 :doctype: book
 :lang: ko
 :toc: left
