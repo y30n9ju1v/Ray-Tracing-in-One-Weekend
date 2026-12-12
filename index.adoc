@@ -13,6 +13,7 @@ Peter Shirley, Trevor David Black, Steve Hollasch (원저)
 :xrefstyle: short
 :chapter-signifier:
 :figure-caption: 그림
+:docinfo: shared
 
 [preface]
 == 한국어 번역·각색판 (Python + Viser 에디션) 안내

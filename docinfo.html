@@ -1,0 +1,90 @@
+<style>
+/* KoPubWorld Dotum Pro font mapping (uses locally installed system/user fonts) */
+@font-face {
+  font-family: "KoPubDotumBook";
+  src: local("KoPubWorldDotumPL"), local("KoPubWorldDotum_Pro Light"), local("KoPubWorld돋움체_Pro Light"), local("KoPubDotum Light");
+  font-weight: 300;
+  font-style: normal;
+}
+@font-face {
+  font-family: "KoPubDotumBook";
+  src: local("KoPubWorldDotumPM"), local("KoPubWorldDotum_Pro Medium"), local("KoPubWorld돋움체_Pro Medium"), local("KoPubDotum Medium");
+  font-weight: 400;
+  font-style: normal;
+}
+@font-face {
+  font-family: "KoPubDotumBook";
+  src: local("KoPubWorldDotumPM"), local("KoPubWorldDotum_Pro Medium"), local("KoPubWorld돋움체_Pro Medium"), local("KoPubDotum Medium");
+  font-weight: 500;
+  font-style: normal;
+}
+@font-face {
+  font-family: "KoPubDotumBook";
+  src: local("KoPubWorldDotumPB"), local("KoPubWorldDotum_Pro Bold"), local("KoPubWorld돋움체_Pro Bold"), local("KoPubDotum Bold");
+  font-weight: 700;
+  font-style: normal;
+}
+
+body,
+p,
+li,
+dt,
+dd,
+td,
+th,
+blockquote,
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+#toctitle,
+.subheader,
+.admonitionblock td.content > .title,
+.exampleblock > .title,
+.imageblock > .title,
+.listingblock > .title,
+.literalblock > .title,
+.stemblock > .title,
+.openblock > .title,
+.paragraph > .title,
+.quoteblock > .title,
+table.tableblock > .title,
+.sidebarblock > .content > .title {
+  font-family: "KoPubDotumBook", "KoPubWorldDotum_Pro", "KoPubWorld돋움체_Pro", "KoPubDotum", "Apple SD Gothic Neo", sans-serif !important;
+}
+
+body {
+  font-weight: 400;
+  line-height: 1.7;
+  word-break: keep-all;
+}
+
+h1, h2, h3, h4, h5, h6, #toctitle {
+  font-weight: 700;
+}
+
+code, pre, kbd, samp {
+  font-family: "SFMono-Regular", Menlo, Monaco, Consolas, "KoPubDotumBook", monospace !important;
+}
+
+@media print {
+  @page {
+    size: A4;
+    margin: 18mm 16mm;
+  }
+
+  h1, h2, h3, h4 {
+    break-after: avoid;
+    page-break-after: avoid;
+  }
+
+  .imageblock,
+  .admonitionblock,
+  .stemblock {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+}
+</style>
