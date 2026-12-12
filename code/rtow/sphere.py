@@ -3,13 +3,13 @@ from __future__ import annotations
 import math
 from typing import TYPE_CHECKING
 
-from hittable import HitRecord, Hittable
-from interval import Interval
-from ray import Ray
-from vec3 import Point3, dot
+from .hittable import HitRecord, Hittable
+from .interval import Interval
+from .ray import Ray
+from .vec3 import Point3, dot
 
 if TYPE_CHECKING:
-    from material import Material
+    from .material import Material
 
 
 class Sphere(Hittable):

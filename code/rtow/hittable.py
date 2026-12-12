@@ -4,12 +4,12 @@ from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
-from interval import Interval
-from ray import Ray
-from vec3 import Point3, Vec3, dot
+from .interval import Interval
+from .ray import Ray
+from .vec3 import Point3, Vec3, dot
 
 if TYPE_CHECKING:
-    from material import Material
+    from .material import Material
 
 
 @dataclass

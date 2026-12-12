@@ -2,8 +2,8 @@ from __future__ import annotations
 
 import math
 
-from interval import Interval
-from vec3 import Color
+from .interval import Interval
+from .vec3 import Color
 
 _INTENSITY: Interval = Interval(0.000, 0.999)
 

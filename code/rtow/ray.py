@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from vec3 import Point3, Vec3
+from .vec3 import Point3, Vec3
 
 
 class Ray:

@@ -1,11 +1,11 @@
 from __future__ import annotations
 
-from camera import Camera
-from hittable_list import HittableList
-from material import Dielectric, Lambertian, Material, Metal
-from rtweekend import random_double
-from sphere import Sphere
-from vec3 import Color, Point3, Vec3
+from .camera import Camera
+from .hittable_list import HittableList
+from .material import Dielectric, Lambertian, Material, Metal
+from .rtweekend import random_double
+from .sphere import Sphere
+from .vec3 import Color, Point3, Vec3
 from viewer import ViserViewer
 
 

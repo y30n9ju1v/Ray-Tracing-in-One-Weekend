@@ -3,7 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import ClassVar
 
-from rtweekend import INFINITY
+from .rtweekend import INFINITY
 
 
 @dataclass

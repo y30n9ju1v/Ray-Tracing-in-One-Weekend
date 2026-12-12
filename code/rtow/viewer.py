@@ -9,8 +9,8 @@ import viser
 import viser.transforms as tf
 from PIL import Image
 
-from sphere import Sphere
-from vec3 import Point3, Vec3
+from .sphere import Sphere
+from .vec3 import Point3, Vec3
 
 
 class ViserViewer:

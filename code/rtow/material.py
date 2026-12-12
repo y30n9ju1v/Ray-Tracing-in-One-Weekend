@@ -4,12 +4,12 @@ import math
 from abc import ABC, abstractmethod
 from typing import TYPE_CHECKING
 
-from ray import Ray
-from rtweekend import random_double
-from vec3 import Color, dot, random_unit_vector, reflect, refract, unit_vector
+from .ray import Ray
+from .rtweekend import random_double
+from .vec3 import Color, dot, random_unit_vector, reflect, refract, unit_vector
 
 if TYPE_CHECKING:
-    from hittable import HitRecord
+    from .hittable import HitRecord
 
 
 class Material(ABC):

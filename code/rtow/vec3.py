@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import math
 
-from rtweekend import random_double
+from .rtweekend import random_double
 
 
 class Vec3:

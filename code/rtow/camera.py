@@ -6,12 +6,12 @@ from typing import TYPE_CHECKING
 
 import numpy as np
 
-from color import color_to_rgb_u8
-from hittable import Hittable
-from interval import Interval
-from ray import Ray
-from rtweekend import INFINITY, degrees_to_radians, random_double
-from vec3 import Color, Point3, Vec3, cross, random_in_unit_disk, unit_vector
+from .color import color_to_rgb_u8
+from .hittable import Hittable
+from .interval import Interval
+from .ray import Ray
+from .rtweekend import INFINITY, degrees_to_radians, random_double
+from .vec3 import Color, Point3, Vec3, cross, random_in_unit_disk, unit_vector
 
 if TYPE_CHECKING:
     from viewer import ViserViewer
