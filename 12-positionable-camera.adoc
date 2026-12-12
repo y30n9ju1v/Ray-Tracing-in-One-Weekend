@@ -1,4 +1,5 @@
 ifndef::stem[:stem: latexmath]
+ifndef::imagesdir[:imagesdir: images]
 
 [[ch12-positionable-camera]]
 == 이동 가능한 카메라
@@ -11,7 +12,7 @@ ifndef::stem[:stem: latexmath]
 먼저 광선은 원점에서 출발해 stem:[z = -1] 평면으로 향하도록 유지하겠습니다. stem:[h]를 그 거리에 대한 비율로 정의하기만 하면 stem:[z = -2] 평면이든 어느 평면이든 상관없습니다. 카메라 설정은 다음과 같습니다.
 
 .카메라 뷰잉 기하학(측면)
-image::https://raytracing.github.io/images/fig-1.18-cam-view-geom.jpg[카메라 뷰잉 기하학,align=center]
+image::fig-1.18-cam-view-geom.jpg[카메라 뷰잉 기하학,align=center]
 
 이 그림에서 stem:[h = \tan(\frac{\theta}{2})]가 성립합니다. 이제 `Camera` 클래스는 다음과 같이 바뀝니다.
 
@@ -130,7 +131,7 @@ if __name__ == "__main__":
 다음과 같은 렌더링 결과를 얻습니다.
 
 .광각 뷰
-image::https://raytracing.github.io/images/img-1.19-wide-view.png[광각 뷰,align=center]
+image::img-1.19-wide-view.png[광각 뷰,align=center]
 
 [[sec-ch12-positioning-and-orienting-the-camera]]
 === 카메라 위치와 방향 지정하기
@@ -140,12 +141,12 @@ image::https://raytracing.github.io/images/img-1.19-wide-view.png[광각 뷰,ali
 또한 카메라의 롤(roll), 즉 옆으로 기우는 정도도 지정할 방법이 필요합니다. 이는 `lookat`과 `lookfrom`을 잇는 축을 중심으로 한 회전입니다. 다르게 생각해 보면 `lookfrom`과 `lookat`을 고정한 채로도 코를 축으로 고개를 좌우로 기울일 수 있습니다. 따라서 카메라의 "위쪽(up)" 벡터를 지정할 방법이 필요합니다.
 
 .카메라 시선 방향
-image::https://raytracing.github.io/images/fig-1.19-cam-view-dir.jpg[카메라 시선 방향,align=center]
+image::fig-1.19-cam-view-dir.jpg[카메라 시선 방향,align=center]
 
 시선 방향과 평행하지만 않다면 어떤 위쪽 벡터든 지정할 수 있습니다. 이 위쪽 벡터를 시선 방향에 직교하는 평면에 투영하면 카메라 기준의 위쪽 벡터를 얻습니다. 여기서는 흔히 쓰이는 관례에 따라 이를 "뷰 업(view up, `vup`)" 벡터라고 부르겠습니다. 외적과 정규화를 몇 번 거치면 카메라의 방향을 완벽하게 기술하는 정규직교 기저(orthonormal basis) stem:[(u, v, w)]를 얻게 됩니다. stem:[u]는 카메라 오른쪽을 가리키는 단위 벡터, stem:[v]는 카메라 위쪽을 가리키는 단위 벡터, stem:[w]는 시선 방향의 반대쪽을 가리키는 단위 벡터(오른손 좌표계를 사용하기 때문)이며, 카메라 중심이 원점이 됩니다.
 
 .카메라 뷰 업 방향
-image::https://raytracing.github.io/images/fig-1.20-cam-view-up.jpg[카메라 뷰 업 방향,align=center]
+image::fig-1.20-cam-view-up.jpg[카메라 뷰 업 방향,align=center]
 
 이전에 고정 카메라가 stem:[-Z] 방향을 바라보았던 것처럼, 이제 임의 시점 카메라는 stem:[-w] 방향을 바라봅니다. `vup`으로 반드시 장면의 위쪽 벡터 stem:[(0, 1, 0)]을 써야 하는 것은 아니지만, 이 값을 사용하면 편리합니다. 의도적으로 카메라를 기울이지 않는 한 수평도 자연스럽게 유지됩니다.
 
@@ -450,7 +451,7 @@ if __name__ == "__main__":
 실행하면 다음과 같은 이미지를 얻습니다.
 
 .멀리서 바라본 뷰
-image::https://raytracing.github.io/images/img-1.20-view-distant.png[멀리서 바라본 뷰,align=center]
+image::img-1.20-view-distant.png[멀리서 바라본 뷰,align=center]
 
 시야각도 변경해 볼 수 있습니다.
 
@@ -463,7 +464,7 @@ cam.vfov = 20.0  # 수정
 실행하면 다음과 같이 확대된 뷰를 얻습니다.
 
 .확대(줌 인) 뷰
-image::https://raytracing.github.io/images/img-1.21-view-zoom.png[확대 뷰,align=center]
+image::img-1.21-view-zoom.png[확대 뷰,align=center]
 
 [TIP]
 .Python + Viser 팁: 3D 카메라 절두체 동기화와 실시간 시야각 슬라이더

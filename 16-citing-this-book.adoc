@@ -1,4 +1,5 @@
 ifndef::stem[:stem: latexmath]
+ifndef::imagesdir[:imagesdir: images]
 
 [[ch16-citing-this-book]]
 == 이 책 인용하기

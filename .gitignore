@@ -6,5 +6,5 @@ __pycache__/
 
 # Rendered outputs & OS files
 index.html
-*.png
+/*.png
 .DS_Store

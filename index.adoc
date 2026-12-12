@@ -7,6 +7,7 @@ Peter Shirley, Trevor David Black, Steve Hollasch (원저)
 :sectnums:
 :sectnumlevels: 3
 :stem: latexmath
+:imagesdir: images
 :source-highlighter: highlight.js
 :icons: font
 :xrefstyle: short

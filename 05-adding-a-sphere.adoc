@@ -1,4 +1,5 @@
 ifndef::stem[:stem: latexmath]
+ifndef::imagesdir[:imagesdir: images]
 
 [[ch05-adding-a-sphere]]
 == 구체 추가하기
@@ -107,7 +108,7 @@ c = (\mathbf{C} - \mathbf{Q}) \cdot (\mathbf{C} - \mathbf{Q}) - r^2
 이 계수들로 stem:[t]를 구할 수 있는데, 근호 안의 값인 판별식(discriminant) stem:[b^2 - 4ac]는 양수(실근 2개), 음수(실근 없음), 또는 0(실근 1개)이 될 수 있습니다. 그래픽스에서는 대수학이 기하학과 거의 항상 직접적으로 연결됩니다. 각 경우의 기하학적 의미는 다음 그림과 같습니다.
 
 .광선과 구체의 교차 결과
-image::https://raytracing.github.io/images/fig-1.05-ray-sphere.jpg[광선과 구체의 교차 결과,align=center]
+image::fig-1.05-ray-sphere.jpg[광선과 구체의 교차 결과,align=center]
 
 [[sec-ch05-first-raytraced-image]]
 === 첫 번째 레이 트레이싱 이미지 만들기
@@ -179,6 +180,6 @@ server.scene.add_line_segments(
 프로그램을 실행하면 다음과 같은 결과를 얻습니다.
 
 .단순한 빨간 구체
-image::https://raytracing.github.io/images/img-1.03-red-sphere.png[단순한 빨간 구체,align=center]
+image::img-1.03-red-sphere.png[단순한 빨간 구체,align=center]
 
 아직 음영(shading)도 없고, 반사 광선도 없으며, 물체도 하나뿐이지만 벌써 출발점보다 완성 지점에 훨씬 가까워졌습니다! 한 가지 주의할 점이 있습니다. 지금 코드는 이차방정식을 풀어 실근이 존재하는지만 확인하기 때문에 **음수 stem:[t]**를 갖는 해도 유효한 교차로 취급합니다. 실제로 구체의 중심을 stem:[z = +1]로 바꾸어 실행해 보아도 완전히 똑같은 그림이 나옵니다. 이 구현은 _카메라 앞쪽_에 있는 물체와 _카메라 뒤쪽_에 있는 물체를 구분하지 못하기 때문입니다. 이것은 결코 의도한 기능이 아닙니다! 다음 장에서 이 문제를 깔끔하게 해결해 봅시다.

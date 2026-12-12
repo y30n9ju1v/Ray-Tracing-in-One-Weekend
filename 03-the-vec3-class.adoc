@@ -1,4 +1,5 @@
 ifndef::stem[:stem: latexmath]
+ifndef::imagesdir[:imagesdir: images]
 
 [[ch03-the-vec3-class]]
 == vec3 클래스

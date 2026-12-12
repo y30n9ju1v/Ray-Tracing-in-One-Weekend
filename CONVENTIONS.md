@@ -102,11 +102,11 @@ include::02-output-an-image.adoc[]
   ```
 
 ### 2.5 그림 및 이미지
-- 원서의 도해와 렌더링 결과 이미지는 공식 호스팅 URL(`https://raytracing.github.io/images/...`)을 그대로 사용해 별도 이미지 복사 없이도 렌더링되도록 합니다.
+- 원서의 도해와 렌더링 결과 이미지는 로컬 `images/` 디렉터리에 보관하고 `:imagesdir: images`(개별 챕터에는 `ifndef::imagesdir[:imagesdir: images]`)를 사용해 오프라인·GitHub 환경에서도 깨지지 않도록 합니다.
 - 그림 제목은 AsciiDoc의 자동 번호(`:figure-caption: 그림`)와 중복되지 않도록 수동 번호 없이 `.한국어 설명` 형식을 사용합니다.
   ```asciidoc
   .뷰포트와 픽셀 격자 구조
-  image::https://raytracing.github.io/images/fig-1.03-cam-geom.jpg[뷰포트와 픽셀 격자 구조,align=center]
+  image::fig-1.03-cam-geom.jpg[뷰포트와 픽셀 격자 구조,align=center]
   ```
 
 ---

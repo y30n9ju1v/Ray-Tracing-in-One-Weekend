@@ -1,4 +1,5 @@
 ifndef::stem[:stem: latexmath]
+ifndef::imagesdir[:imagesdir: images]
 
 [[ch01-overview]]
 == 개요

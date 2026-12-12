@@ -1,4 +1,5 @@
 ifndef::stem[:stem: latexmath]
+ifndef::imagesdir[:imagesdir: images]
 
 [[ch09-diffuse-materials]]
 == 난반사 재질
@@ -11,12 +12,12 @@ ifndef::stem[:stem: latexmath]
 스스로 빛을 내지 않는 난반사 물체는 주변에서 들어온 빛에 자신의 고유한 색을 입혀 반사합니다. 난반사 표면에서 반사된 빛은 방향이 무작위로 바뀝니다. 따라서 두 난반사 표면 사이의 틈으로 광선 세 개를 쏘면 각 광선은 서로 다른 경로로 튕겨 나갑니다.
 
 .난반사 표면에서의 광선 반사
-image::https://raytracing.github.io/images/fig-1.09-light-bounce.jpg[난반사 표면에서의 광선 반사,align=center]
+image::fig-1.09-light-bounce.jpg[난반사 표면에서의 광선 반사,align=center]
 
 광선은 반사되지 않고 표면에 흡수될 수도 있습니다. 표면이 어두울수록 광선이 흡수될 확률이 높아집니다(그래서 어둡게 보이는 것입니다). 사실 반사 방향을 무작위로 만드는 어떤 알고리즘이든 무광처럼 보이는 표면을 만들어 냅니다. 가장 직관적인 모델부터 시작해 봅시다. 표면에 부딪힌 광선이 표면 바깥쪽의 모든 방향으로 동일한 확률로 무작위 반사되는 재질입니다.
 
 .수평면 위 모든 방향으로의 균등 반사
-image::https://raytracing.github.io/images/fig-1.10-random-vec-horizon.jpg[수평면 위 모든 방향으로의 균등 반사,align=center]
+image::fig-1.10-random-vec-horizon.jpg[수평면 위 모든 방향으로의 균등 반사,align=center]
 
 이 직관적인 재질은 가장 단순한 형태의 난반사이며, 초기 레이 트레이싱 논문 상당수도 이 방식을 사용했습니다. 이후에는 곧 구현할 더 정확한 방식으로 발전했습니다. 현재 코드에는 광선을 무작위 방향으로 반사시키는 기능이 없으므로 벡터 유틸리티 모듈(`vec3.py`)에 몇 가지 함수를 추가해야 합니다. 먼저 무작위 벡터를 생성하는 기능부터 구현합시다.
 
@@ -61,10 +62,10 @@ class Vec3:
 먼저 기각법을 사용해 단위 구(반지름이 1인 구) 내부의 무작위 벡터를 생성합니다. 단위 구를 감싸는 정육면체(즉, stem:[x], stem:[y], stem:[z]가 모두 stem:[[-1, +1\]] 범위에 있는 공간) 안에서 임의의 점을 뽑습니다. 이 점이 단위 구 바깥에 놓이면 버리고, 단위 구 내부 또는 표면에 놓이는 점을 찾을 때까지 새 점을 생성합니다.
 
 .조건에 맞는 벡터를 찾기 전 두 벡터가 기각되는 모습(정규화 이전)
-image::https://raytracing.github.io/images/fig-1.11-sphere-vec.jpg[기각법으로 단위 구 내부 벡터 선택,align=center]
+image::fig-1.11-sphere-vec.jpg[기각법으로 단위 구 내부 벡터 선택,align=center]
 
 .채택된 무작위 벡터를 정규화해 단위 벡터를 생성하는 모습
-image::https://raytracing.github.io/images/fig-1.12-sphere-unit-vec.jpg[채택된 벡터의 정규화,align=center]
+image::fig-1.12-sphere-unit-vec.jpg[채택된 벡터의 정규화,align=center]
 
 이 함수의 첫 번째 초안은 다음과 같습니다.
 
@@ -101,7 +102,7 @@ def random_unit_vector() -> Vec3:
 이제 무작위 단위 벡터를 얻었으니, 표면 법선(surface normal)과 비교해 이 벡터가 올바른 반구 위에 있는지 판별할 수 있습니다.
 
 .법선 벡터는 어느 반구가 표면 바깥쪽인지 알려 줍니다
-image::https://raytracing.github.io/images/fig-1.13-surface-normal.jpg[표면 법선과 반구 방향 판별,align=center]
+image::fig-1.13-surface-normal.jpg[표면 법선과 반구 방향 판별,align=center]
 
 표면 법선과 무작위 벡터의 내적(dot product)을 계산하면 같은 반구에 있는지 바로 알 수 있습니다. 내적이 양수이면 올바른 반구에 있는 것이고, 음수이면 벡터 방향을 반전해 주면 됩니다.
 
@@ -147,7 +148,7 @@ class Camera:
 실제로 렌더링해 보면 제법 그럴듯한 회색 구체를 얻을 수 있습니다.
 
 .난반사 구체의 첫 렌더링 결과
-image::https://raytracing.github.io/images/img-1.07-first-diffuse.png[난반사 구체의 첫 렌더링 결과,align=center]
+image::img-1.07-first-diffuse.png[난반사 구체의 첫 렌더링 결과,align=center]
 
 [[sec-ch09-limiting-child-rays]]
 === 자식 광선 수 제한하기
@@ -239,7 +240,7 @@ def main() -> None:
 이처럼 매우 단순한 장면에서는 이전과 거의 동일한 결과를 얻게 됩니다.
 
 .반사 횟수를 제한한 난반사 구체의 두 번째 렌더링 결과
-image::https://raytracing.github.io/images/img-1.08-second-diffuse.png[반사 횟수를 제한한 난반사 구체,align=center]
+image::img-1.08-second-diffuse.png[반사 횟수를 제한한 난반사 구체,align=center]
 
 [[sec-ch09-fixing-shadow-acne]]
 === 섀도우 아크네 해결하기
@@ -269,7 +270,7 @@ class Camera:
 이렇게 하면 **섀도우 아크네(shadow acne)** 문제가 사라집니다. 네, 실제로 그렇게 부르는 용어입니다! 수정 후 결과는 다음과 같습니다.
 
 .섀도우 아크네가 제거된 난반사 구체
-image::https://raytracing.github.io/images/img-1.09-no-acne.png[섀도우 아크네가 제거된 난반사 구체,align=center]
+image::img-1.09-no-acne.png[섀도우 아크네가 제거된 난반사 구체,align=center]
 
 [[sec-ch09-true-lambertian]]
 === 진정한 람베르트 반사
@@ -283,7 +284,7 @@ image::https://raytracing.github.io/images/img-1.09-no-acne.png[섀도우 아크
 우리는 광선의 원점과 같은 쪽(바깥쪽)에 접하는 단위 구를 선택합니다. 이 반지름 1인 구의 표면에서 임의의 점 stem:[\mathbf{S}]를 뽑고, 교차점 stem:[\mathbf{P}]에서 stem:[\mathbf{S}]로 향하는 광선, 즉 벡터 stem:[(\mathbf{S} - \mathbf{P})]를 보냅니다.
 
 .람베르트 분포에 따른 무작위 반사 벡터 생성
-image::https://raytracing.github.io/images/fig-1.14-rand-unitvec.jpg[람베르트 분포에 따른 무작위 반사 벡터 생성,align=center]
+image::fig-1.14-rand-unitvec.jpg[람베르트 분포에 따른 무작위 반사 벡터 생성,align=center]
 
 코드 변경은 아주 간단합니다.
 
@@ -313,7 +314,7 @@ class Camera:
 렌더링해 보면 비슷한 이미지를 얻게 됩니다.
 
 .올바른 람베르트 구체의 렌더링 결과
-image::https://raytracing.github.io/images/img-1.10-correct-lambertian.png[올바른 람베르트 구체 렌더링 결과,align=center]
+image::img-1.10-correct-lambertian.png[올바른 람베르트 구체 렌더링 결과,align=center]
 
 구체가 두 개뿐인 단순한 장면이라 두 난반사 방식의 차이를 한눈에 알아보기 어려울 수 있지만, 자세히 보면 두 가지 중요한 시각적 차이를 발견할 수 있습니다.
 
@@ -352,7 +353,7 @@ class Camera:
 반사율 10%로 렌더링한 다음, 반사율을 30%, 50%, 70%, 마지막으로 90%로 바꾸어 각각 렌더링합니다. 이렇게 얻은 다섯 장의 이미지를 왼쪽에서 오른쪽으로 이어 붙이면 현재 렌더러의 밝기 단계를 한눈에 볼 수 있습니다. 지금까지 우리가 사용해 온 렌더러의 결과는 다음과 같습니다.
 
 .지금까지의 렌더러가 출력한 선형 공간 밝기 단계(10%, 30%, 50%, 70%, 90%)
-image::https://raytracing.github.io/images/img-1.11-linear-gamut.png[선형 공간 밝기 단계,align=center]
+image::img-1.11-linear-gamut.png[선형 공간 밝기 단계,align=center]
 
 자세히 보거나 컬러 피커로 찍어 보면, 가운데에 있는 50% 반사율 렌더링 결과가 흰색과 검은색의 정중앙(중간 회색, middle-gray)이라고 보기에는 지나치게 어둡다는 것을 알 수 있습니다. 오히려 70% 반사체가 중간 회색에 더 가깝습니다. 그 이유는 거의 모든 컴퓨터 프로그램이 이미지 파일에 기록되기 전에 **감마 보정(gamma correction)**이 적용되었다고 가정하기 때문입니다. 즉, 0에서 1 사이의 색상 값이 바이트로 저장되기 전에 어떤 변환을 거쳤다고 기대합니다. 이러한 변환 없이 그대로 기록된 이미지 데이터는 **선형 공간(linear space)**에 있다고 하며, 변환이 적용된 이미지는 **감마 공간(gamma space)**에 있다고 합니다. 우리가 사용하는 이미지 뷰어나 웹 브라우저는 감마 공간의 이미지를 기대하는데, 우리는 선형 공간의 이미지를 넘겨주고 있었기 때문에 이미지가 부정확하게 어둡게 보인 것입니다.
 
@@ -404,4 +405,4 @@ def color_to_rgb_u8(pixel_color: Color) -> tuple[int, int, int]:
 이 감마 보정을 적용하면 어두운 영역에서 밝은 영역까지 훨씬 일관된 밝기 변화를 얻을 수 있습니다.
 
 .감마 보정이 적용된 렌더러의 밝기 단계(10%, 30%, 50%, 70%, 90%)
-image::https://raytracing.github.io/images/img-1.12-gamma-gamut.png[감마 보정이 적용된 밝기 단계,align=center]
+image::img-1.12-gamma-gamut.png[감마 보정이 적용된 밝기 단계,align=center]
