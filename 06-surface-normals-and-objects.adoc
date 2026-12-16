@@ -488,7 +488,7 @@ def degrees_to_radians(degrees: float) -> float:
 ====
 원서 C++에서는 `main.cc`가 맨 앞에서 `rtweekend.h`를 `#include`하면, 그 뒤에 포함되는 `color.h`, `hittable.h`, `hittable_list.h`, `sphere.h`, `vec3.h`에서 중복된 `#include`를 지워도 암묵적으로 `rtweekend.h`의 선언을 공유합니다.
 
-하지만 Python의 모듈 시스템은 파일마다 독립적인 네임스페이스를 가지며, 암묵적 전역 포함 대신 **각 모듈이 자신이 사용하는 대상만 명시적으로 `import`하는 것**이 표준 관례입니다. 또한 순환 참조(circular import)를 피하기 위해 `rtweekend.py`는 `INFINITY`, `PI`, `degrees_to_radians()`처럼 다른 모듈에 의존하지 않는 순수 상수·유틸리티만 담고, 각 모듈(`color.py`, `hittable.py`, `hittable_list.py`, `sphere.py`, `vec3.py`)은 필요한 모듈을 직접 임포트하도록 유지합니다.
+하지만 Python의 모듈 시스템은 파일마다 독립적인 네임스페이스를 가지며, 암묵적 전역 포함 대신 *각 모듈이 자신이 사용하는 대상만 명시적으로 `import`하는 것*이 표준 관례입니다. 또한 순환 참조(circular import)를 피하기 위해 `rtweekend.py`는 `INFINITY`, `PI`, `degrees_to_radians()`처럼 다른 모듈에 의존하지 않는 순수 상수·유틸리티만 담고, 각 모듈(`color.py`, `hittable.py`, `hittable_list.py`, `sphere.py`, `vec3.py`)은 필요한 모듈을 직접 임포트하도록 유지합니다.
 ====
 
 원서에서는 `rtweekend.h`를 기준으로 각 헤더의 중복 포함을 정리하지만, Python에서는 각 모듈의 상단 `import`가 다음과 같이 깔끔하게 독립적으로 유지됩니다.

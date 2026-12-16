@@ -7,7 +7,6 @@ Peter Shirley, Trevor David Black, Steve Hollasch의 *Ray Tracing in One Weekend
 ```bash
 # HTML 빌드 및 문법 검증
 asciidoctor --failure-level=WARN -o /tmp/rtow.html index.adoc
-
-# PDF 빌드
-./scripts/build-pdf.sh
 ```
+
+PDF는 상위 [open-publishing-workspace](https://github.com/y30n9ju1v/open-publishing-workspace)의 통합 `asciidoc-typst` 파이프라인에서 생성합니다.
